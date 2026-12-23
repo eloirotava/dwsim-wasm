@@ -10,7 +10,6 @@
     <!-- a camada de janelas implementa interfaces internas do Avalonia -->
     <AvaloniaAccessUnstablePrivateApis>true</AvaloniaAccessUnstablePrivateApis>
     <Avalonia_I_Want_To_Use_Private_Apis_In_Nuget_Package_And_Promise_To_Pin_The_Exact_Avalonia_Version_In_Package_Dependency>true</Avalonia_I_Want_To_Use_Private_Apis_In_Nuget_Package_And_Promise_To_Pin_The_Exact_Avalonia_Version_In_Package_Dependency>
-    <PublishTrimmed>false</PublishTrimmed>
     <WasmBuildNative>true</WasmBuildNative>
     <WasmFingerprintAssets>false</WasmFingerprintAssets>
     <CompressionEnabled>false</CompressionEnabled>
@@ -35,4 +34,5 @@
     <EmbeddedResource Include="$(D)locales/es/*.po" LogicalName="locales/es/%(Filename).po" />
     <EmbeddedResource Include="$(D)tests/flowsheets/*.dwxm*" LogicalName="samples/%(Filename)%(Extension)" />
   </ItemGroup>
+  <Import Project="../aot.targets" />
 </Project>

@@ -10,6 +10,8 @@
     <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
     <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
     <WasmDedup>false</WasmDedup>
+    <!-- o interpretador ainda usa métodos já compilados; sem o código original deles, o runtime aborta (NIY) -->
+    <WasmStripILAfterAOT>false</WasmStripILAfterAOT>
     <Numericos>;System.Private.CoreLib;System.Linq;System.Collections;MathNet.Numerics;Microsoft.VisualBasic.Core;DWSIM.Thermodynamics;DWSIM.Thermodynamics.AdvancedEOS.GERG2008;DWSIM.Thermodynamics.AdvancedEOS.PCSAFT;DWSIM.Thermodynamics.AdvancedEOS.PRSRKTDep;DWSIM.UnitOperations;DWSIM.FlowsheetSolver;DWSIM.SharedClasses;DWSIM.ExtensionMethods;DWSIM.GlobalSettings;DWSIM.MathOps;DWSIM.MathOps.DotNumerics;DWSIM.MathOps.Mapack;DWSIM.MathOps.RandomOps;DWSIM.MathOps.SimpsonIntegrator;DWSIM.MathOps.SwarmOps;DWSIM.Numerics.Ipopt;DWSIM.Numerics.Ipopt.Core;DWSIM.Numerics.Ipopt.Sparse;</Numericos>
   </PropertyGroup>
   <Target Name="NaoCortar" BeforeTargets="PrepareForILLink" DependsOnTargets="_ComputeManagedAssemblyToLink">

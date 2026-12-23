@@ -52,9 +52,14 @@ const tarefas = {
       await p.waitForTimeout(1000);
     }
     await estado(p, 'nova-componentes');
-    for (const pagina of ['nova-pacote', 'nova-unidades', 'nova-pronta']) {
+    await avancar();
+    await p.waitForTimeout(3000);
+    await p.mouse.click(800, 278);            // Peng-Robinson
+    await p.waitForTimeout(2000);
+    await estado(p, 'nova-pacote');
+    for (const pagina of ['nova-unidades', 'nova-pronta']) {
       await avancar();
-      await p.waitForTimeout(5000);
+      await p.waitForTimeout(4000);
       await estado(p, pagina);
     }
   },

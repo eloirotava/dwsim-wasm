@@ -1,7 +1,7 @@
 name: interface
 on:
   push:
-    paths: [adaptar.py, upstream.txt, global.json, 'web/**', 'testes/interface.mjs', 'testes/servidor.mjs', '.github/actions/**', '.github/workflows/interface.yml']
+    paths: [adaptar.py, aot.targets, upstream.txt, global.json, 'web/**', 'testes/interface.mjs', 'testes/servidor.mjs', '.github/actions/**', '.github/workflows/interface.yml']
   workflow_dispatch:
 concurrency:
   group: interface-${{ github.ref }}
