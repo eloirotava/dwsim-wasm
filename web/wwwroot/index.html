@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DWSIM</title>
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #f3f4f6; font: 14px system-ui, sans-serif; }
+.janela { position: fixed; visibility: hidden; background: #fff; }
+.janela.visivel { visibility: visible; }
+.janela:not(.principal) { border: 1px solid #8a94a3; border-radius: 6px; box-shadow: 0 8px 28px #0005; overflow: hidden; }
+.principal { inset: 0; }
+.principal .corpo { position: absolute; inset: 0; }
+.corpo { position: relative; outline: none; }
+.titulo { height: 30px; display: flex; align-items: center; background: #e4e8ee; cursor: move; user-select: none; touch-action: none; }
+.titulo span { flex: 1; padding: 0 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #1d2733; }
+.titulo button { width: 40px; height: 30px; border: 0; background: none; font-size: 13px; color: #1d2733; cursor: pointer; }
+.titulo button:hover { background: #cdd4de; }
+.titulo .fechar:hover { background: #c42b1c; color: #fff; }
+.lisa .titulo, .fixa .canto, .fixa .titulo button:not(.fechar) { display: none; }
+.canto { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; touch-action: none; z-index: 5; }
+.veu { position: absolute; inset: 0; display: none; z-index: 6; }
+.presa .veu { display: block; }
+#carregando { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; gap: 12px; color: #1d2733; z-index: 99999; background: #f3f4f6; }
+#barra { width: 280px; height: 6px; border-radius: 3px; background: #d5dbe3; overflow: hidden; margin: auto; }
+#barra i { display: block; height: 100%; width: 0; background: #2f6fb2; }
+#carregando pre { text-align: left; max-width: 90vw; max-height: 50vh; overflow: auto; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div id="carregando"><strong>DWSIM</strong><div id="barra"><i></i></div><span id="etapa">Baixando…</span></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

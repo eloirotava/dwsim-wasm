@@ -99,4 +99,19 @@ trocar(E + "DWSIM.FlowsheetBase/FlowsheetBase.vb",
        "        Dim directories = New List(Of String)({\n",
        "        If OperatingSystem.IsBrowser() Then Return Nothing\n\n"
        "        Dim directories = New List(Of String)({\n", 1)
+
+# --- interface ---------------------------------------------------------------
+U = "ui/DWSIM.UI.Desktop.Avalonia/"
+# vira biblioteca da página; as extensões são DLLs soltas, que aqui não existem
+trocar(U + "DWSIM.UI.Desktop.Avalonia.csproj", "<OutputType>WinExe</OutputType>", "<OutputType>Library</OutputType>", 1)
+trocar(U + "DWSIM.UI.Desktop.Avalonia.csproj", r'(?s)  <Target Name=.*?</Target>\n', "", 3, True)
+for f, n in (("MainWindow.axaml.cs", 2), ("IconHelper.cs", 1)):
+    trocar(U + f, LOCAL, AQUI, n, True)
+trocar(U + "ExtensionAssemblyResolver.cs", "typeof(ExtensionAssemblyResolver).Assembly.Location", AQUI, 1)
+trocar(U + "MainWindow.Welcome.cs", "typeof(DWSIM.SharedClasses.Utility).Assembly.Location", AQUI, 1)
+trocar(U + "MainWindow.axaml.cs",
+       "    private void InitializeSupport()\n    {\n",
+       "    private void InitializeSupport()\n    {\n        if (OperatingSystem.IsBrowser()) return;\n", 1)
+# a abertura espera dormindo, o que congelaria a página
+trocar(U + "SplashWindow.axaml.cs", "if (remaining > 0)", "if (remaining > 0 && !OperatingSystem.IsBrowser())", 1)
 print("adaptado")
