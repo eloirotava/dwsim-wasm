@@ -25,5 +25,5 @@ try {
   }
   window.pronto = true;
 } catch (e) {
-  saida.textContent = window.falhou = String(e.stack ?? e);
+  saida.textContent = window.falhou = [e?.name, e?.message, e?.stack, JSON.stringify(e), String(e)].filter(Boolean).join(' | ');
 }

@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths: [adaptar.py, aot.targets, upstream.txt, global.json, 'motor/**', testes/motor.mjs, testes/servidor.mjs, '.github/actions/**', .github/workflows/motor.yml]
   workflow_dispatch:
+    inputs:
+      usar:
+        description: só comparar, com o que este build já compilou (número do run)
 concurrency:
   group: motor-${{ github.ref }}
   cancel-in-progress: true
@@ -12,6 +15,7 @@ env:
   DOTNET_NOLOGO: 1
 jobs:
   nativo:
+    if: "!inputs.usar"
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -28,6 +32,7 @@ jobs:
           retention-days: 7
 
   wasm:
+    if: "!inputs.usar"
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -47,6 +52,10 @@ jobs:
 
   comparar:
     needs: [nativo, wasm]
+    if: "!cancelled() && (inputs.usar || (needs.nativo.result == 'success' && needs.wasm.result == 'success'))"
+    permissions:
+      actions: read
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -54,6 +63,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: saida
+          run-id: ${{ inputs.usar || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Exemplos do DWSIM
         run: |
           git init -q dwsim && cd dwsim

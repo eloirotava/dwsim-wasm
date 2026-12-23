@@ -15,6 +15,7 @@ async function resolver(nome, b64) {
   const pagina = await nav.newPage();
   const erros = [];
   pagina.on('pageerror', (e) => erros.push(String(e.stack ?? e)));
+  pagina.on('console', (m) => { if (erros.length < 40) erros.push(m.text()); });
   const trabalho = (async () => {
     await pagina.goto('http://localhost:8123/?teste');
     await pagina.waitForFunction(() => window.pronto || window.falhou, null, { timeout: 60000 });
@@ -25,8 +26,9 @@ async function resolver(nome, b64) {
         return { ...motor.resolver(nome, Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))), iniciar: ini.segundos };
       } catch (e) { return { falha: String(e.stack ?? e) }; }
     }, { nome, b64 });
-  })().catch((e) => ({ falha: `${e}\n${erros.join('\n')}` }));
+  })().catch((e) => ({ falha: String(e) }));
   const r = await Promise.race([trabalho, new Promise((ok) => setTimeout(ok, LIMITE, { falha: `não terminou em ${LIMITE / 1000} s` }))]);
+  if (r.falha) r.falha += '\n' + erros.join('\n');
   pagina.close().catch(() => {});
   return r;
 }
