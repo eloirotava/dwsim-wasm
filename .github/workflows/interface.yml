@@ -1,10 +1,15 @@
 name: interface
 on:
   push:
-    paths: [adaptar.py, aot.targets, upstream.txt, global.json, 'web/**', 'testes/interface.mjs', 'testes/servidor.mjs', '.github/actions/**', '.github/workflows/interface.yml']
+    paths: [adaptar.py, aot.targets, upstream.txt, global.json, 'web/**', '.github/actions/**', '.github/workflows/interface.yml']
   workflow_dispatch:
+    inputs:
+      usar:
+        description: só testar, com o site deste build (número do run)
+      tarefas:
+        description: só estas tarefas do teste, separadas por vírgula
 concurrency:
-  group: interface-${{ github.ref }}
+  group: interface-${{ github.ref }}-${{ inputs.usar && 'teste' }}
   cancel-in-progress: true
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
@@ -13,22 +18,37 @@ jobs:
   interface:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/preparar
-      - run: dotnet workload install wasm-tools
+      - if: "!inputs.usar"
+        run: dotnet workload install wasm-tools
       - name: Compilar
+        if: "!inputs.usar"
         run: |
           dotnet publish web -c Release -p:DwsimMobile=true -clp:ErrorsOnly
           cd web/bin/Release/net10.0/publish/wwwroot
           ls; du -sh .; du -a . | sort -rn | head -30
       - name: Comprimir
+        if: "!inputs.usar"
         run: |
           cd web/bin/Release/net10.0/publish/wwwroot
           find . -type f -size +2k ! -name '*.png' ! -name '*.br' -print0 | xargs -0 -P4 -n4 brotli -q 9 -k -f
           echo "sem compressão: $(find . -type f ! -name '*.br' -printf '%s\n' | awk '{s+=$1}END{print s/1e6}') MB; brotli: $(find . -name '*.br' -printf '%s\n' | awk '{s+=$1}END{print s/1e6}') MB"
           find . -name '*.br' -printf '%s %f\n' | sort -rn | head -12
+      - uses: actions/download-artifact@v4
+        if: inputs.usar
+        with:
+          name: site
+          path: web/bin/Release/net10.0/publish/wwwroot
+          run-id: ${{ inputs.usar }}
+          github-token: ${{ github.token }}
       - name: Abrir no Chrome
+        env:
+          TAREFAS: ${{ inputs.tarefas }}
         run: |
           (cd testes && npm install --silent)
           node testes/interface.mjs web/bin/Release/net10.0/publish/wwwroot saida/fotos dwsim/tests/flowsheets/ThreePhaseSeparator.dwxml
@@ -40,7 +60,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: "always() && !inputs.usar"
         with:
           name: site
           path: web/bin/Release/net10.0/publish/wwwroot

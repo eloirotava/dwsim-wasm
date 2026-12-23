@@ -66,23 +66,26 @@ await Promise.all([1, 2, 3].map(async () => {
 }));
 
 const difere = (a, b) => (a === b ? 0 : Math.abs(a - b) / Math.max(Math.abs(a), Math.abs(b), 1e-6));
+// maior diferença entre duas listas de correntes
+function comparar(n, w) {
+  let maior = 0, onde = '';
+  for (const [i, c] of n.entries()) {
+    const d = w[i];
+    for (const k of ['T', 'P', 'W', 'H']) {
+      const e = difere(c[k], d?.[k]);
+      if (!(e <= maior)) { maior = e; onde = `${c.nome}.${k}`; }
+    }
+    c.z.forEach((x, j) => { const e = Math.abs(x - d?.z[j]); if (!(e <= maior)) { maior = e; onde = `${c.nome}.z${j}`; } });
+  }
+  return [maior, onde];
+}
 let ruins = 0;
 const linhas = ['| Fluxograma | Nativo | Wasm | Maior diferença | Resultado |', '|---|---|---|---|---|'];
 for (const a of arquivos) {
   const nome = basename(a);
   const n = JSON.parse(readFileSync(join(nativa, nome + '.json')));
   const w = resultados.get(a);
-  let maior = 0, onde = '';
-  if (!w.falha && !n.falha) {
-    for (const [i, c] of n.correntes.entries()) {
-      const d = w.correntes[i];
-      for (const k of ['T', 'P', 'W', 'H']) {
-        const e = difere(c[k], d?.[k]);
-        if (!(e <= maior)) { maior = e; onde = `${c.nome}.${k}`; }
-      }
-      c.z.forEach((x, j) => { const e = Math.abs(x - d?.z[j]); if (!(e <= maior)) { maior = e; onde = `${c.nome}.z${j}`; } });
-    }
-  }
+  const [maior, onde] = w.falha || n.falha ? [0, ''] : comparar(n.correntes, w.correntes);
   const ok = !w.falha && !n.falha && w.resolvido === n.resolvido && maior < 1e-3;
   if (!ok) ruins++;
   const situacao = n.falha ? 'nativo falhou' : w.falha ? 'wasm falhou' : ok ? (n.resolvido ? 'igual' : 'igual (não resolve em nenhum)') : 'difere';
@@ -91,9 +94,17 @@ for (const a of arquivos) {
   if (n.falha) console.log('  nativo:', n.falha.slice(0, 1500));
   if (w.falha) console.log('  wasm:', w.falha.slice(0, process.env.DETALHE ? 12000 : 1200));
   else if (!ok) console.log('  erros wasm:', w.erros.join('\n').slice(0, 1200), '\n  erros nativo:', n.erros?.join('\n').slice(0, 800));
+  if (n.dinamica && !w.falha) {
+    const [dn, dw] = [n.dinamica, w.dinamica], [m, o] = comparar(dn.correntes, dw.correntes);
+    const bom = dn.passos > 0 && dn.passos === dw.passos && !dn.erros.length && !dw.erros.length && m < 1e-3;
+    if (!bom) ruins++;
+    linhas.push(`| ${nome}, dinâmica (${dw.passos} de ${dn.passos} passos) | ${dn.segundos.toFixed(2)} s | ${dw.segundos.toFixed(2)} s | ${m.toExponential(1)} ${o} | ${bom ? 'igual' : 'difere'} |`);
+    console.log(linhas.at(-1));
+    if (!bom) console.log('  erros wasm:', dw.erros.join('\n').slice(0, 1500), '\n  erros nativo:', dn.erros.join('\n').slice(0, 1500));
+  }
 }
 if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, linhas.join('\n') + '\n', { flag: 'a' });
 await Promise.race([nav.close(), new Promise((ok) => setTimeout(ok, 5000))]);
 servidor.close();
-console.log(ruins ? `${ruins} de ${arquivos.length} com problema` : `todos os ${arquivos.length} iguais ao nativo`);
+console.log(ruins ? `${ruins} comparações com problema` : `todos os ${arquivos.length} iguais ao nativo`);
 process.exit(ruins ? 1 : 0);

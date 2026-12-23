@@ -38,22 +38,38 @@ static class Motor
         t.Restart();
         List<Exception> erros = _dwsim.CalculateFlowsheet4(f);
         var resolver = t.Elapsed.TotalSeconds;
-        var correntes = f.SimulationObjects.Values.OfType<MaterialStream>()
-            .OrderBy(c => c.GraphicObject.Tag, StringComparer.Ordinal)
-            .Select(c => new
-            {
-                nome = c.GraphicObject.Tag,
-                calculada = c.Calculated,
-                T = c.GetTemperature(),
-                P = c.GetPressure(),
-                W = c.GetMassFlow(),
-                H = c.GetMassEnthalpy(),
-                z = c.GetOverallComposition()
-            }).ToArray();
+        var correntes = Correntes(f);
         return JsonConvert.SerializeObject(new
         {
             nome, abrir, resolver, resolvido = f.Solved, objetos = f.SimulationObjects.Count,
-            erros = erros.Select(e => e.ToString()).ToArray(), correntes
+            erros = erros.Select(e => e.ToString()).ToArray(), correntes, dinamica = Dinamica(f)
         });
     }
+
+    // os primeiros passos da simulação dinâmica, se o arquivo tiver uma
+    static object Dinamica(IFlowsheet f)
+    {
+        if (f.DynamicsManager.ScheduleList.Count == 0) return null;
+        var t = Stopwatch.StartNew();
+        try
+        {
+            var r = new DWSIM.Automation.DynamicRunner.IntegratorRunner(f).Run(
+                new DWSIM.Automation.DynamicRunner.IntegratorRunOptions { MaxSteps = 60 });
+            return new { segundos = t.Elapsed.TotalSeconds, passos = r.Steps, erros = r.Exceptions.Select(e => e.ToString()).ToArray(), correntes = Correntes(f) };
+        }
+        catch (Exception e) { return new { segundos = 0.0, passos = 0, erros = new[] { e.ToString() }, correntes = Array.Empty<object>() }; }
+    }
+
+    static object[] Correntes(IFlowsheet f) => f.SimulationObjects.Values.OfType<MaterialStream>()
+        .OrderBy(c => c.GraphicObject.Tag, StringComparer.Ordinal)
+        .Select(c => (object)new
+        {
+            nome = c.GraphicObject.Tag,
+            calculada = c.Calculated,
+            T = c.GetTemperature(),
+            P = c.GetPressure(),
+            W = c.GetMassFlow(),
+            H = c.GetMassEnthalpy(),
+            z = c.GetOverallComposition()
+        }).ToArray();
 }

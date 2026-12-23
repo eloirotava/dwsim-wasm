@@ -35,10 +35,8 @@ const foto = (p, nome) => p.screenshot({ path: join(fotos, nome + '.png'), timeo
 const estado = async (p, nome) => { console.log(nome, 'janelas:', JSON.stringify(await p.evaluate(() => janelasAbertas()))); await foto(p, nome); };
 
 // passos.  um que falhe não impede os outros
-const tarefas = {
-  // o assistente de simulação nova, página por página
-  async nova() {
-    const p = await abrir('inicio', '', 5000);
+async function assistente(p, fotos) {
+    const mostrar = (nome) => (fotos ? estado(p, nome) : null);
     await p.mouse.click(371, 230);            // cartão "Nova Simulação"
     await p.waitForTimeout(12000);
     const avancar = () => p.mouse.click(1076, 735);
@@ -51,17 +49,51 @@ const tarefas = {
       await p.keyboard.press('Enter');
       await p.waitForTimeout(1000);
     }
-    await estado(p, 'nova-componentes');
+    await mostrar('nova-componentes');
     await avancar();
     await p.waitForTimeout(3000);
     await p.mouse.click(800, 278);            // Peng-Robinson
     await p.waitForTimeout(2000);
-    await estado(p, 'nova-pacote');
+    await mostrar('nova-pacote');
     for (const pagina of ['nova-unidades', 'nova-pronta']) {
       await avancar();
       await p.waitForTimeout(4000);
-      await estado(p, pagina);
+      await mostrar(pagina);
     }
+}
+const tarefas = {
+  // o assistente de simulação nova, página por página
+  async nova() {
+    const p = await abrir('inicio', '', 5000);
+    await assistente(p, true);
+  },
+  // coluna com controle de nível e de pressão, com degrau na carga
+  async dinamica() {
+    const nome = 'BenzeneTolueneColumnDynamics.dwxmz';
+    copyFileSync(join(dirname(exemplo), nome), join(site, nome));
+    const p = await abrir('dinamica', '?abrir=' + nome, 12000);
+    await p.mouse.click(564, 83);             // modo dinâmico
+    await p.waitForTimeout(3000);
+    await p.mouse.click(110, 884);            // "Controles do Integrador"
+    await p.waitForTimeout(3000);
+    await estado(p, 'dinamica-pronta');
+    await p.mouse.click(22, 800);             // rodar
+    await p.waitForTimeout(10000);
+    await estado(p, 'dinamica-rodando');
+    await p.mouse.click(102, 800);            // parar
+    await p.waitForTimeout(3000);
+    await p.mouse.click(18, 884);
+    await p.waitForTimeout(2000);
+    await estado(p, 'dinamica-parada');
+  },
+  // do zero: componentes, pacote, três correntes e um vaso, até resolver
+  async zero() {
+    const p = await abrir('zero', '', 5000);
+    await assistente(p);
+    await p.mouse.click(1295, 146);
+    await p.keyboard.type('sepa', { delay: 60 });
+    await p.waitForTimeout(3000);
+    await estado(p, 'zero-paleta');
   },
   async exemplos() {
     const p = await abrir('inicio-exemplos', '', 4000);
@@ -113,7 +145,7 @@ const tarefas = {
   },
 };
 // um passo que falhe não impede os outros
-await Promise.all(Object.values(tarefas).map((t) => t().catch((e) => { ruins++; console.log('passo falhou:', String(e).slice(0, 600)); })));
+await Promise.all(Object.entries(tarefas).filter(([n]) => !process.env.TAREFAS || process.env.TAREFAS.split(',').includes(n)).map(([, t]) => t().catch((e) => { ruins++; console.log('passo falhou:', String(e).slice(0, 600)); })));
 await nav.close();
 servidor.close();
 process.exit(ruins ? 1 : 0);

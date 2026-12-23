@@ -180,4 +180,38 @@ trocar(E + "DWSIM.SharedClasses/BaseClass/SimulationObjectBaseClasses.vb", "    
                 tipo = tipo.BaseType
             End While
 """, 1)
+
+# o integrador dinâmico é um laço só; no navegador ele devolve a vez à página entre os passos, para a tela
+# andar, o Parar funcionar e o tempo real não travar
+R = E + "DWSIM.Automation.DynamicRunner/IntegratorRunner.cs"
+trocar(R, "return RunCore(options);", "return RunCore(options, false).GetAwaiter().GetResult();", 1)
+trocar(R, "private IntegratorRunResult RunCore(IntegratorRunOptions options)",
+       "private async Task<IntegratorRunResult> RunCore(IntegratorRunOptions options, bool ceder)", 1)
+trocar(R, "            return Task.Run(() => Run(options), CancellationToken.None);\n        }\n",
+       """            if (OperatingSystem.IsBrowser()) return RunCedendo(options);
+            return Task.Run(() => Run(options), CancellationToken.None);
+        }
+
+        private async Task<IntegratorRunResult> RunCedendo(IntegratorRunOptions options)
+        {
+            if (options == null) throw new ArgumentNullException(nameof(options));
+            if (!Gate.Wait(0)) throw new IntegratorBusyException();
+            Interlocked.Increment(ref _running);
+            try { return await RunCore(options, true); }
+            finally
+            {
+                Interlocked.Decrement(ref _running);
+                Gate.Release();
+            }
+        }
+""", 1)
+trocar(R, "                while (i <= final)\n                {\n",
+       """                var vez = Stopwatch.StartNew();
+                while (i <= final)
+                {
+                    if (ceder && vez.ElapsedMilliseconds > 40) { await Task.Delay(1); vez.Restart(); }
+""", 1)
+for t, c in (("waittime", "options.RealTime"), ("synctime", "options.ClockSync")):
+    trocar(R, f"if ({t} > 0 && {c}) Pace({t}, options.CancellationToken);",
+           f"if ({t} > 0 && {c}) {{ if (ceder) await Task.Delay((int){t}); else Pace({t}, options.CancellationToken); }}", 1)
 print("adaptado")
