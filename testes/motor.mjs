@@ -55,7 +55,19 @@ async function perfil(arquivo) {
   for (const n of profile.nodes) proprio.set(n.callFrame.functionName, (proprio.get(n.callFrame.functionName) ?? 0) + n.hitCount);
   const total = [...proprio.values()].reduce((a, b) => a + b, 0);
   console.log(`perfil de ${basename(arquivo)}, tempo próprio:`);
-  for (const [f, n] of [...proprio].sort((a, b) => b[1] - a[1]).slice(0, 45)) console.log(`  perfil ${(100 * n / total).toFixed(1)}% ${f.slice(0, 160)}`);
+  for (const [f, n] of [...proprio].sort((a, b) => b[1] - a[1]).slice(0, 70)) console.log(`  perfil ${(100 * n / total).toFixed(1)}% ${f.slice(0, 160)}`);
+  // tempo com tudo o que cada função chama (sem contar recursão duas vezes)
+  const porId = new Map(profile.nodes.map((n) => [n.id, n])), junto = new Map();
+  (function desce(n, pilha) {
+    let soma = n.hitCount;
+    const f = n.callFrame.functionName, novo = !pilha.has(f);
+    if (novo) pilha.add(f);
+    for (const c of n.children ?? []) soma += desce(porId.get(c), pilha);
+    if (novo) { pilha.delete(f); junto.set(f, (junto.get(f) ?? 0) + soma); }
+    return soma;
+  })(profile.nodes[0], new Set());
+  console.log('com o que chama:');
+  for (const [f, n] of [...junto].sort((a, b) => b[1] - a[1]).slice(0, 110)) console.log(`  junto ${(100 * n / total).toFixed(1)}% ${f.slice(0, 160)}`);
   await pagina.close();
 }
 if (process.env.PERFIL) for (const a of arquivos.filter((a) => a.includes(process.env.PERFIL))) await perfil(a).catch((e) => console.log('perfil falhou:', String(e).slice(0, 500)));
