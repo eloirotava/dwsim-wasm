@@ -1,6 +1,6 @@
 <Project>
   <!--
-    Compilação antecipada (AOT) só do que faz conta; o resto segue interpretado, para o pacote não crescer à toa.
+    Compilação antecipada (AOT) só do que faz conta e desenha; o resto segue interpretado, para o pacote não crescer à toa.
     O .NET exige o "trimming" para fazer AOT.  Aqui ele roda sem cortar nada: o DWSIM acha classes por reflexão.
   -->
   <PropertyGroup>
@@ -12,7 +12,7 @@
     <WasmDedup>false</WasmDedup>
     <!-- o interpretador ainda usa métodos já compilados; sem o código original deles, o runtime aborta (NIY) -->
     <WasmStripILAfterAOT>false</WasmStripILAfterAOT>
-    <Numericos>;System.Private.CoreLib;System.Linq;System.Collections;MathNet.Numerics;Microsoft.VisualBasic.Core;DWSIM.Thermodynamics;DWSIM.Thermodynamics.AdvancedEOS.GERG2008;DWSIM.Thermodynamics.AdvancedEOS.PCSAFT;DWSIM.Thermodynamics.AdvancedEOS.PRSRKTDep;DWSIM.UnitOperations;DWSIM.FlowsheetSolver;DWSIM.SharedClasses;DWSIM.ExtensionMethods;DWSIM.GlobalSettings;DWSIM.MathOps;DWSIM.MathOps.DotNumerics;DWSIM.MathOps.Mapack;DWSIM.MathOps.RandomOps;DWSIM.MathOps.SimpsonIntegrator;DWSIM.MathOps.SwarmOps;DWSIM.Numerics.Ipopt;DWSIM.Numerics.Ipopt.Core;DWSIM.Numerics.Ipopt.Sparse;</Numericos>
+    <Numericos>;SkiaSharp;HarfBuzzSharp;Avalonia.Base;Avalonia.Controls;Avalonia.Skia;Avalonia.Browser;Avalonia.OpenGL;DWSIM.Drawing.SkiaSharp;System.Private.CoreLib;System.Linq;System.Collections;MathNet.Numerics;Microsoft.VisualBasic.Core;DWSIM.Thermodynamics;DWSIM.Thermodynamics.AdvancedEOS.GERG2008;DWSIM.Thermodynamics.AdvancedEOS.PCSAFT;DWSIM.Thermodynamics.AdvancedEOS.PRSRKTDep;DWSIM.UnitOperations;DWSIM.FlowsheetSolver;DWSIM.SharedClasses;DWSIM.ExtensionMethods;DWSIM.GlobalSettings;DWSIM.MathOps;DWSIM.MathOps.DotNumerics;DWSIM.MathOps.Mapack;DWSIM.MathOps.RandomOps;DWSIM.MathOps.SimpsonIntegrator;DWSIM.MathOps.SwarmOps;DWSIM.Numerics.Ipopt;DWSIM.Numerics.Ipopt.Core;DWSIM.Numerics.Ipopt.Sparse;</Numericos>
   </PropertyGroup>
   <Target Name="NaoCortar" BeforeTargets="PrepareForILLink" DependsOnTargets="_ComputeManagedAssemblyToLink">
     <ItemGroup>
