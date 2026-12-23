@@ -135,6 +135,7 @@ trocar(E + "DWSIM.SharedClasses/Scripting/IronPythonHost.vb", "    Public Module
         Public Function CreateEngine(Optional opts As IDictionary(Of String, Object) = Nothing) As Microsoft.Scripting.Hosting.ScriptEngine
             If opts Is Nothing Then opts = New Dictionary(Of String, Object)()
             If Not OperatingSystem.IsBrowser() Then Return IronPython.Hosting.Python.CreateEngine(opts)
+            opts("CompilationThreshold") = Integer.MaxValue ' só interpretar: o código gerado em tempo de execução derruba o runtime
             Dim runtime = IronPython.Hosting.Python.CreateRuntime(opts)
             runtime.IO.SetInput(New MemoryStream(), System.Text.Encoding.UTF8)
             runtime.IO.SetOutput(Console.OpenStandardOutput(), System.Text.Encoding.UTF8)
@@ -168,4 +169,19 @@ trocar(U + "FlowsheetView.axaml.cs", "            _surface.Center((int)(Canvas.B
                 Canvas.SizeChanged += Enquadrar;
             }
             else _surface.Center((int)(Canvas.Bounds.Width * GlobalSettings.Settings.DpiScale)""", 1)
+trocar(E + "DWSIM.FlowsheetBase/FlowsheetBase.vb", "        Dim runtime = IronPython.Hosting.Python.CreateRuntime(opts)",
+       """        If OperatingSystem.IsBrowser() Then opts("CompilationThreshold") = Integer.MaxValue
+        Dim runtime = IronPython.Hosting.Python.CreateRuntime(opts)""", 1)
+# código compilado (AOT) não sabe quem o chamou; procura o recurso a partir da classe do objeto
+trocar(E + "DWSIM.SharedClasses/BaseClass/SimulationObjectBaseClasses.vb", "            Dim assembly1 = Assembly.GetCallingAssembly()\n",
+       """            Dim tipo = Me.GetType()
+            Dim assembly1 = tipo.Assembly
+            While tipo IsNot Nothing
+                If tipo.Assembly.GetManifestResourceNames().Contains(resourcename) Then
+                    assembly1 = tipo.Assembly
+                    Exit While
+                End If
+                tipo = tipo.BaseType
+            End While
+""", 1)
 print("adaptado")

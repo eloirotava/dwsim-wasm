@@ -40,10 +40,10 @@ const tarefas = {
   async nova() {
     const p = await abrir('inicio', '', 5000);
     await p.mouse.click(371, 230);            // cartão "Nova Simulação"
-    await p.waitForTimeout(7000);
+    await p.waitForTimeout(12000);
     const avancar = () => p.mouse.click(1076, 735);
     await avancar();
-    await p.waitForTimeout(4000);
+    await p.waitForTimeout(8000);
     for (const c of ['Methane', 'Water', 'N-decane']) {
       await p.mouse.click(673, 240, { clickCount: 3 });
       await p.keyboard.type(c, { delay: 40 });
