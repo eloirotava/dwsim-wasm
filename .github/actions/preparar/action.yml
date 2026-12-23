@@ -1,0 +1,20 @@
+name: preparar
+description: SDK do .NET, cache do NuGet e código adaptado do dwsim11
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 10.0.x
+    - uses: actions/cache@v4
+      with:
+        path: ~/.nuget/packages
+        key: nuget-${{ github.job }}-${{ hashFiles('upstream.txt', '**/*.csproj', 'motor/motor.props') }}
+        restore-keys: nuget-${{ github.job }}-
+    - shell: bash
+      run: |
+        git init -q dwsim && cd dwsim
+        git remote add origin https://github.com/DanWBR/dwsim11
+        git fetch -q --depth 1 origin "$(cat ../upstream.txt)" && git checkout -q FETCH_HEAD
+        git submodule update --init --depth 1
+        cd .. && python3 adaptar.py dwsim
