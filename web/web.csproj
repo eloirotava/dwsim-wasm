@@ -30,7 +30,8 @@
     <Reference Include="Interop.CAPEOPEN110"><HintPath>$(D)lib/Interop.CAPEOPEN110.dll</HintPath></Reference>
   </ItemGroup>
   <ItemGroup>
-    <WasmFilesToIncludeInFileSystem Include="$(D)locales/pt-BR/*.po" TargetPath="/locales/pt-BR/%(Filename)%(Extension)" />
-    <WasmFilesToIncludeInFileSystem Include="$(D)locales/es/*.po" TargetPath="/locales/es/%(Filename)%(Extension)" />
+    <!-- os textos traduzidos, que o Program.cs põe no disco virtual ao abrir -->
+    <EmbeddedResource Include="$(D)locales/pt-BR/*.po" LogicalName="locales/pt-BR/%(Filename).po" />
+    <EmbeddedResource Include="$(D)locales/es/*.po" LogicalName="locales/es/%(Filename).po" />
   </ItemGroup>
 </Project>

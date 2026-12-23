@@ -121,4 +121,11 @@ trocar(U + "DWSIM.UI.Desktop.Avalonia.csproj", "</Project>",
        '  <ItemGroup>\n    <Compile Remove="Program.cs" />\n  </ItemGroup>\n</Project>', 1)
 trocar(U + "FlowsheetDockFactory.cs", "host.Child = new global::AvaloniaWebView.WebView { Url = url };",
        "throw new System.NotSupportedException();", 1)
+trocar(U + "MainWindow.axaml.cs", "        if (!DWSIM.GlobalSettings.Settings.CheckForUpdates ||",
+       "        if (OperatingSystem.IsBrowser() || !DWSIM.GlobalSettings.Settings.CheckForUpdates ||", 1)
+# o WebGL, como no Android e no iOS, não aceita imagem BGRA como textura
+trocar("ui/DWSIM.UI.Shared.Avalonia/FlowsheetCanvas.cs", "OperatingSystem.IsAndroid() || OperatingSystem.IsIOS()",
+       "OperatingSystem.IsAndroid() || OperatingSystem.IsIOS() || OperatingSystem.IsBrowser()", 1)
+trocar("ui/DWSIM.UI.Desktop.Editors.Avalonia/UnitOperations/PipeRouteDesigner.cs", r"(PixelFormats|SKColorType)\.Bgra8888",
+       r"\1.Rgba8888", 2, True)
 print("adaptado")

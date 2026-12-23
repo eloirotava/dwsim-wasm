@@ -14,7 +14,16 @@ using DwsimWasm;
 AppDomain.CurrentDomain.UnhandledException += (_, e) => Console.Error.WriteLine("não tratada: " + e.ExceptionObject);
 TaskScheduler.UnobservedTaskException += (_, e) => Console.Error.WriteLine("tarefa: " + e.Exception);
 System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
-DWSIM.GlobalSettings.Settings.CheckForUpdates = false;
+
+var eu = Assembly.GetExecutingAssembly();
+foreach (var nome in eu.GetManifestResourceNames().Where(n => n.StartsWith("locales/")))
+{
+    var destino = System.IO.Path.Combine(AppContext.BaseDirectory, nome);
+    System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(destino));
+    using var de = eu.GetManifestResourceStream(nome);
+    using var para = System.IO.File.Create(destino);
+    de.CopyTo(para);
+}
 
 await JSHost.ImportAsync("janelas", "../janelas.js");
 

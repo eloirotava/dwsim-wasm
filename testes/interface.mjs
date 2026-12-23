@@ -44,9 +44,13 @@ await Promise.all([
   })(),
   (async () => {
     const p = await abrir('exemplo', '?abrir=' + encodeURIComponent(basename(exemplo)), 20000);
+    await p.mouse.click(700, 650);            // área vazia do desenho, para dar o foco
     await p.keyboard.press('F5');
-    await p.waitForTimeout(12000);
+    await p.waitForTimeout(10000);
     await estado(p, 'resolvido');
+    await p.mouse.click(395, 114);            // aba "Results"
+    await p.waitForTimeout(4000);
+    await estado(p, 'resultados');
   })(),
 ].map((t) => t.catch((e) => { ruins++; console.log('passo falhou:', String(e).slice(0, 600)); })));
 await nav.close();

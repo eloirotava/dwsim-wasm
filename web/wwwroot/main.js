@@ -2,6 +2,8 @@ import { dotnet } from './_framework/dotnet.js';
 import { ligar } from './janelas.js';
 const etapa = document.getElementById('etapa');
 const barra = document.querySelector('#barra i');
+// F5 resolve o fluxograma; não pode recarregar a página
+addEventListener('keydown', (e) => { if (e.key === 'F5' && !e.ctrlKey) e.preventDefault(); });
 try {
   const { getAssemblyExports, getConfig, runMain } = await dotnet
     .withEnvironmentVariable('LC_ALL', navigator.language.replace('-', '_') + '.UTF-8')
