@@ -1,1 +1,1 @@
-{ "private": true, "type": "module", "scripts": { "postinstall": "playwright-core install --with-deps firefox webkit" }, "dependencies": { "playwright-core": "1.49.1" } }
+{ "private": true, "type": "module", "scripts": { "postinstall": "playwright-core install --with-deps firefox webkit" }, "dependencies": { "playwright-core": "" } }
