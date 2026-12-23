@@ -16,53 +16,63 @@ env:
   DOTNET_NOLOGO: 1
 jobs:
   interface:
+    if: "!inputs.usar"
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    permissions:
-      actions: read
-      contents: read
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/preparar
-      - if: "!inputs.usar"
-        run: dotnet workload install wasm-tools
+      - run: dotnet workload install wasm-tools
       - name: Compilar
-        if: "!inputs.usar"
         run: |
           dotnet publish web -c Release -p:DwsimMobile=true -clp:ErrorsOnly
           cd web/bin/Release/net10.0/publish/wwwroot
           ls; du -sh .; du -a . | sort -rn | head -30
       - name: Comprimir
-        if: "!inputs.usar"
         run: |
           cd web/bin/Release/net10.0/publish/wwwroot
           find . -type f -size +2k ! -name '*.png' ! -name '*.br' -print0 | xargs -0 -P4 -n4 brotli -q 9 -k -f
           echo "sem compressão: $(find . -type f ! -name '*.br' -printf '%s\n' | awk '{s+=$1}END{print s/1e6}') MB; brotli: $(find . -name '*.br' -printf '%s\n' | awk '{s+=$1}END{print s/1e6}') MB"
           find . -name '*.br' -printf '%s %f\n' | sort -rn | head -12
-      - uses: actions/download-artifact@v4
-        if: inputs.usar
+      - uses: actions/upload-artifact@v4
         with:
           name: site
           path: web/bin/Release/net10.0/publish/wwwroot
-          run-id: ${{ inputs.usar }}
+          retention-days: 7
+  testar:
+    needs: interface
+    if: "!cancelled() && (inputs.usar || needs.interface.result == 'success')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      actions: read
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        tarefas: ${{ fromJSON(inputs.tarefas && format('["{0}"]', inputs.tarefas) || '["nivel,zero,dinamica,python","utilidades1,utilidades2,analise,relatorio,contas,pdf,sensibilidade","navegadores,nova,exemplos,desenho,planilha,temporeal,densa"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git init -q dwsim && cd dwsim
+          git remote add origin https://github.com/DanWBR/dwsim11
+          git fetch -q --depth 1 origin "$(cat ../upstream.txt)" && git checkout -q FETCH_HEAD
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+          run-id: ${{ inputs.usar || github.run_id }}
           github-token: ${{ github.token }}
       - name: Abrir no Chrome
         env:
-          TAREFAS: ${{ inputs.tarefas }}
+          TAREFAS: ${{ matrix.tarefas }}
         run: |
           (cd testes && npm install --silent)
-          node testes/interface.mjs web/bin/Release/net10.0/publish/wwwroot saida/fotos dwsim/tests/flowsheets/ThreePhaseSeparator.dwxml
+          node testes/interface.mjs site saida/fotos dwsim/tests/flowsheets/ThreePhaseSeparator.dwxml
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: fotos
+          name: fotos-${{ strategy.job-index }}
           path: saida/fotos
-          retention-days: 7
-          if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
-        if: "always() && !inputs.usar"
-        with:
-          name: site
-          path: web/bin/Release/net10.0/publish/wwwroot
           retention-days: 7
           if-no-files-found: ignore
