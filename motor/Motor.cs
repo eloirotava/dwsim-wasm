@@ -54,7 +54,7 @@ static class Motor
         try
         {
             var r = new DWSIM.Automation.DynamicRunner.IntegratorRunner(f).Run(
-                new DWSIM.Automation.DynamicRunner.IntegratorRunOptions { MaxSteps = 60 });
+                new DWSIM.Automation.DynamicRunner.IntegratorRunOptions { MaxSteps = f.SimulationObjects.Count > 10 ? 10 : 60 });
             return new { segundos = t.Elapsed.TotalSeconds, passos = r.Steps, erros = r.Exceptions.Select(e => e.ToString()).ToArray(), correntes = Correntes(f) };
         }
         catch (Exception e) { return new { segundos = 0.0, passos = 0, erros = new[] { e.ToString() }, correntes = Array.Empty<object>() }; }

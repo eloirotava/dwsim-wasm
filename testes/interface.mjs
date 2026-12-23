@@ -61,6 +61,12 @@ async function assistente(p, fotos) {
       await mostrar(pagina);
     }
 }
+async function arrastar(p, [x, y], [ax, ay]) {
+  await p.mouse.move(x, y); await p.mouse.down();
+  for (let i = 1; i <= 10; i++) { await p.mouse.move(x + (ax - x) * i / 10, y + (ay - y) * i / 10); await p.waitForTimeout(60); }
+  await p.mouse.up();
+  await p.waitForTimeout(2500);
+}
 const tarefas = {
   // o assistente de simulação nova, página por página
   async nova() {
@@ -93,7 +99,28 @@ const tarefas = {
     await p.mouse.click(1295, 146);
     await p.keyboard.type('sepa', { delay: 60 });
     await p.waitForTimeout(3000);
-    await estado(p, 'zero-paleta');
+    await arrastar(p, [1238, 560], [600, 420]);   // vaso separador
+    await p.mouse.click(1295, 146, { clickCount: 3 });
+    await p.keyboard.press('Delete');
+    await p.waitForTimeout(3000);
+    for (const destino of [[400, 430], [850, 300], [850, 430], [850, 560]]) await arrastar(p, [1323, 305], destino);
+    await estado(p, 'zero-objetos');
+    const [vaso, carga, gas, oleo, agua] = [[625, 445], [410, 440], [860, 310], [860, 440], [860, 570]];
+    for (const [de, para] of [[carga, vaso], [vaso, gas], [vaso, oleo], [vaso, agua]]) {
+      await p.mouse.click(448, 147);
+      await p.waitForTimeout(400);
+      await p.mouse.click(...de); await p.waitForTimeout(700);
+      await p.mouse.click(...para); await p.waitForTimeout(1500);
+      await p.keyboard.press('Escape');
+      await p.waitForTimeout(400);
+    }
+    await estado(p, 'zero-ligado');
+    await p.mouse.click(...carga);
+    await p.waitForTimeout(4000);
+    await estado(p, 'zero-carga');
+    await p.mouse.click(91, 418);                 // "Quantidades dos Componentes"
+    await p.waitForTimeout(2000);
+    await estado(p, 'zero-composicao');
   },
   async exemplos() {
     const p = await abrir('inicio-exemplos', '', 4000);
@@ -119,10 +146,7 @@ const tarefas = {
     await p.waitForTimeout(8000);
     await estado(p, 'resolvido');
     for (const [nome, x, y, ax, ay] of [['valvula', 1238, 590, 1050, 300], ['bomba', 1238, 405, 1050, 500]]) {
-      await p.mouse.move(x, y); await p.mouse.down();
-      for (let i = 1; i <= 10; i++) { await p.mouse.move(x + (ax - x) * i / 10, y + (ay - y) * i / 10); await p.waitForTimeout(60); }
-      await p.mouse.up();
-      await p.waitForTimeout(3000);
+      await arrastar(p, [x, y], [ax, ay]);
       await estado(p, 'arrastou-' + nome);
     }
     await p.mouse.click(448, 147);            // ligar objetos: origem e destino
