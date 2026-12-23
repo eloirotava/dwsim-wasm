@@ -52,16 +52,20 @@ static partial class Motor
         if (!nome.StartsWith("ThreePhaseSeparator")) return null;
         var c = f.SimulationObjects.Values.OfType<MaterialStream>().First(x => x.GraphicObject.Tag == "feed");
         var (T0, P0) = (c.GetTemperature(), c.GetPressure());
-        return new[] { (T0, P0), (277.15, 5e6), (280.0, 1e7) }.Select(x =>
+        return (from m in Enum.GetValues<DWSIM.Thermodynamics.Utilities.Hydrates.HydrateModel>()
+                from x in new[] { (T0, P0), (277.15, 5e6), (280.0, 1e7) }
+                select Hidrato(c, m, x.Item1, x.Item2)).ToArray();
+    }
+
+    static string Hidrato(MaterialStream c, DWSIM.Thermodynamics.Utilities.Hydrates.HydrateModel m, double T, double P)
+    {
+        try
         {
-            try
-            {
-                c.SetTemperature(x.Item1); c.SetPressure(x.Item2);
-                var r = DWSIM.Thermodynamics.Utilities.Hydrates.HydrateCalculator.Calculate(c, DWSIM.Thermodynamics.Utilities.Hydrates.HydrateModel.VanDerWaalsPlatteeuw, false);
-                return FormattableString.Invariant($"{x.Item1} K, {x.Item2} Pa: forma={r.FormsHydrate} {r.FormedStructure} Pf={r.FormationPressure:G8} Tf={r.FormationTemperature:G8}");
-            }
-            catch (Exception e) { return FormattableString.Invariant($"{x.Item1} K, {x.Item2} Pa: {e.Message}"); }
-        }).ToArray();
+            c.SetTemperature(T); c.SetPressure(P);
+            var r = DWSIM.Thermodynamics.Utilities.Hydrates.HydrateCalculator.Calculate(c, m, false);
+            return FormattableString.Invariant($"{m} {T} K, {P} Pa: forma={r.FormsHydrate} {r.FormedStructure} Pf={r.FormationPressure:G8} Tf={r.FormationTemperature:G8}");
+        }
+        catch (Exception e) { return FormattableString.Invariant($"{m} {T} K, {P} Pa: {e.Message}"); }
     }
 
     // os primeiros passos da simulação dinâmica, se o arquivo tiver uma
