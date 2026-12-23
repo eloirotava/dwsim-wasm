@@ -114,8 +114,11 @@ const tarefas = {
     const p = await abrir('planilha', '?abrir=' + basename(exemplo), 8000);
     await p.mouse.click(629, 114);
     await p.waitForTimeout(3000);
-    await p.mouse.click(420, 260);
-    for (const t of ['12', '30', '=A1+B1']) { await p.keyboard.type(t, { delay: 50 }); await p.keyboard.press('Tab'); await p.waitForTimeout(300); }
+    await p.mouse.click(340, 276);
+    for (const t of ['7', '8', '=A2*B2']) { await p.keyboard.press('F2'); await p.waitForTimeout(300); await p.keyboard.type(t, { delay: 50 }); await p.keyboard.press('Tab'); await p.waitForTimeout(300); }
+    await estado(p, 'planilha-f2');
+    await p.mouse.click(340, 294);
+    for (const t of ['12', '30', '=A3+B3']) { await p.keyboard.type(t, { delay: 50 }); await p.keyboard.press('Tab'); await p.waitForTimeout(300); }
     await p.waitForTimeout(1000);
     await estado(p, 'planilha-conta');
   },
@@ -134,6 +137,51 @@ const tarefas = {
     await p.mouse.click(95, 809);
     await p.waitForTimeout(3000);
     await estado(p, 'temporeal-parada');
+  },
+  // as contas de verdade nas janelas de utilitários e de análise
+  async contas() {
+    const p = await abrir('contas', '?abrir=' + basename(exemplo), 8000);
+    await p.mouse.click(336, 84);
+    await p.waitForTimeout(5000);
+    for (const [n, rotulo, x, y] of [[9, 'envelope', 369, 744], [12, 'hidratos', 700, 719], [13, 'critico', 840, 286], [8, 'escoamento-frio', 700, 719]]) {
+      await menu(p, UTILIDADES, n);
+      await p.mouse.click(x, y);
+      await p.waitForTimeout(12000);
+      await estado(p, 'contas-' + rotulo);
+      await fechar(p);
+    }
+  },
+  async pdf() {
+    const p = await abrir('pdf', '?abrir=' + basename(exemplo), 8000);
+    await p.mouse.click(336, 84);
+    await p.waitForTimeout(5000);
+    await menu(p, RESULTADOS, 1);
+    await p.mouse.click(700, 100);
+    await p.waitForTimeout(1000);
+    const baixou = p.waitForEvent('download', { timeout: 40000 });
+    await p.mouse.click(266, 808);
+    try { const d = await baixou; await d.saveAs(join(fotos, d.suggestedFilename())); console.log('relatório:', d.suggestedFilename()); }
+    catch { ruins++; console.log('o relatório não foi entregue'); }
+    await estado(p, 'pdf-exportado');
+  },
+  async sensibilidade() {
+    const p = await abrir('sensibilidade', '?abrir=' + basename(exemplo), 8000);
+    await p.mouse.click(336, 84);
+    await p.waitForTimeout(5000);
+    await menu(p, ANALISE, 1);
+    await p.locator('.titulo button').first().click();
+    await p.waitForTimeout(1500);
+    await estado(p, 'sens-grande');
+    await p.mouse.click(170, 360);
+    await p.waitForTimeout(1500);
+    await estado(p, 'sens-lista');
+  },
+  // tela de alta densidade de verdade, sem a emulação
+  async densa() {
+    const n = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader', '--force-device-scale-factor=2', '--window-size=1400,980'] });
+    const p = await abrir('densa', '?abrir=' + basename(exemplo), 8000, n, { viewport: null });
+    console.log('densa:', JSON.stringify(await p.evaluate(() => [devicePixelRatio, innerWidth, innerHeight, ...[...document.querySelectorAll('canvas')].map((c) => [c.width, c.clientWidth])])));
+    await n.close();
   },
   async navegadores() {
     const tentar = async (nome, motor, tela) => {

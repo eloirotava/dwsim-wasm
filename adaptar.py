@@ -305,4 +305,16 @@ B = E + "DWSIM.Thermodynamics/BaseClasses/ThermodynamicsBase.vb"
 trocar(B, "Dim props As PropertyInfo() = Me.GetType.GetProperties()\n                For Each fi As PropertyInfo In props\n                    If TypeOf Me",
        "Dim props As PropertyInfo() = XMLSerializer.Memoria.De(Me.GetType).Propriedades\n                For Each fi As PropertyInfo In props\n                    If TypeOf Me", 1)
 trocar(B, "Me.GetType.GetProperty(fi.Name).GetValue(Me, Nothing)", "XMLSerializer.Memoria.De(Me.GetType).Propriedade(fi.Name).GetValue(Me, Nothing)", 3)
+
+# planilha: digitar numa célula selecionada começa a edição, como em qualquer planilha (o original só aceita F2 e duplo clique)
+trocar("external/ReoGrid/ReoGrid/Avalonia/AvaloniaControl.cs", "            base.OnTextInput(e);\n        }\n",
+       """            base.OnTextInput(e);
+            if (e.Handled || this.currentWorksheet.IsEditing || string.IsNullOrEmpty(e.Text) || char.IsControl(e.Text[0])) return;
+            this.currentWorksheet.StartEdit();
+            if (!this.currentWorksheet.IsEditing) return;
+            this.editTextbox.Text = e.Text;
+            this.editTextbox.CaretIndex = this.editTextbox.Text.Length;
+            e.Handled = true;
+        }
+""", 1)
 print("adaptado")
