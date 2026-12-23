@@ -120,7 +120,33 @@ const tarefas = {
     await estado(p, 'zero-carga');
     await p.mouse.click(91, 418);                 // "Quantidades dos Componentes"
     await p.waitForTimeout(2000);
+    for (const [y, v] of [[539, '0,5'], [565, '0,2'], [591, '0,3']]) {
+      await p.mouse.dblclick(126, y);
+      await p.waitForTimeout(500);
+      await p.keyboard.press('Control+A');
+      await p.keyboard.type(v, { delay: 60 });
+      await p.keyboard.press('Enter');
+      await p.waitForTimeout(700);
+    }
     await estado(p, 'zero-composicao');
+    await p.mouse.click(216, 701);                // "Aceitar Alterações"
+    await p.waitForTimeout(3000);
+    await p.mouse.click(70, 387);                 // "Condições da Corrente"
+    await p.waitForTimeout(1500);
+    for (const [y, v] of [[530, '310'], [567, '2000000']]) {
+      await p.mouse.click(190, y, { clickCount: 3 });
+      await p.keyboard.press('Control+A');
+      await p.keyboard.type(v, { delay: 60 });
+      await p.keyboard.press('Enter');
+      await p.waitForTimeout(2500);
+    }
+    await estado(p, 'zero-condicoes');
+    await p.mouse.click(336, 84);                 // resolver
+    await p.waitForTimeout(10000);
+    await estado(p, 'zero-resolvido');
+    await p.mouse.click(525, 114);                // "Correntes de Matéria"
+    await p.waitForTimeout(3000);
+    await estado(p, 'zero-correntes');
   },
   async exemplos() {
     const p = await abrir('inicio-exemplos', '', 4000);
