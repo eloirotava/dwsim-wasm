@@ -42,8 +42,26 @@ static partial class Motor
         return JsonConvert.SerializeObject(new
         {
             nome, abrir, resolver, resolvido = f.Solved, objetos = f.SimulationObjects.Count,
-            erros = erros.Select(e => e.ToString()).ToArray(), correntes, gravado = Gravado(f), dinamica = Dinamica(nome, f)
+            erros = erros.Select(e => e.ToString()).ToArray(), correntes, gravado = Gravado(f), dinamica = Dinamica(nome, f), hidratos = Hidratos(nome, f)
         });
+    }
+
+    // formação de hidratos na condição do exemplo (não forma) e em condição de gasoduto submarino
+    static object Hidratos(string nome, IFlowsheet f)
+    {
+        if (!nome.StartsWith("ThreePhaseSeparator")) return null;
+        var c = f.SimulationObjects.Values.OfType<MaterialStream>().First(x => x.GraphicObject.Tag == "feed");
+        var (T0, P0) = (c.GetTemperature(), c.GetPressure());
+        return new[] { (T0, P0), (277.15, 5e6), (280.0, 1e7) }.Select(x =>
+        {
+            try
+            {
+                c.SetTemperature(x.Item1); c.SetPressure(x.Item2);
+                var r = DWSIM.Thermodynamics.Utilities.Hydrates.HydrateCalculator.Calculate(c, DWSIM.Thermodynamics.Utilities.Hydrates.HydrateModel.VanDerWaalsPlatteeuw, false);
+                return FormattableString.Invariant($"{x.Item1} K, {x.Item2} Pa: forma={r.FormsHydrate} {r.FormedStructure} Pf={r.FormationPressure:G8} Tf={r.FormationTemperature:G8}");
+            }
+            catch (Exception e) { return FormattableString.Invariant($"{x.Item1} K, {x.Item2} Pa: {e.Message}"); }
+        }).ToArray();
     }
 
     // os primeiros passos da simulação dinâmica, se o arquivo tiver uma

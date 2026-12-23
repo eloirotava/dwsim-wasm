@@ -188,6 +188,8 @@ const tarefas = {
     await p.waitForTimeout(500);
     await p.mouse.move(170, 500); await p.mouse.wheel(0, 3000);
     await p.waitForTimeout(800);
+    await p.mouse.click(170, 781);
+    await p.waitForTimeout(8000);
     await estado(p, 'sens-pronta');
   },
   // tela de alta densidade de verdade, sem a emulação

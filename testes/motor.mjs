@@ -106,6 +106,15 @@ for (const a of arquivos) {
   if (n.falha) console.log('  nativo:', n.falha.slice(0, 1500));
   if (w.falha) console.log('  wasm:', w.falha.slice(0, process.env.DETALHE ? 12000 : 1200));
   else if (!ok) console.log('  erros wasm:', w.erros.join('\n').slice(0, 1200), '\n  erros nativo:', n.erros?.join('\n').slice(0, 800));
+  if (n.hidratos && !w.falha) {
+    n.hidratos.forEach((h, i) => console.log(`  hidratos nativo: ${h}\n  hidratos wasm:   ${w.hidratos[i]}`));
+    // o texto traz 8 algarismos; compara os números com folga
+    const nums = (l) => l.join(' ').match(/-?\d+(\.\d+)?(E[+-]?\d+)?/gi).map(Number), [a, b] = [nums(n.hidratos), nums(w.hidratos)];
+    const bom = a.length === b.length && a.every((x, i) => difere(x, b[i]) < 1e-3);
+    if (!bom) ruins++;
+    linhas.push(`| ${nome}, hidratos | | | | ${bom ? 'igual' : 'difere'} |`);
+    console.log(linhas.at(-1));
+  }
   if (n.dinamica && !w.falha) {
     const [dn, dw] = [n.dinamica, w.dinamica], [m, o] = comparar(dn.correntes, dw.correntes);
     const bom = dn.passos > 0 && dn.passos === dw.passos && !dn.erros.length && !dw.erros.length && m < 1e-3;
