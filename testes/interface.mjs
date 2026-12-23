@@ -1,18 +1,18 @@
 // Abre a interface no Chrome e tira fotos.  uso: node interface.mjs SITE FOTOS EXEMPLO
-import { chromium } from 'playwright-core';
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { chromium, firefox, webkit } from 'playwright-core';
+import { copyFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { servir } from './servidor.mjs';
 
 const [site, fotos, exemplo] = process.argv.slice(2);
 mkdirSync(fotos, { recursive: true });
-copyFileSync(exemplo, join(site, basename(exemplo)));
+for (const a of readdirSync(dirname(exemplo)).filter((a) => a.includes('.dwxm'))) copyFileSync(join(dirname(exemplo), a), join(site, a));
 const servidor = servir(site, 8124);
 const nav = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] });
 let ruins = 0;
 
-async function abrir(nome, endereco, espera) {
-  const contexto = await nav.newContext({ viewport: { width: 1400, height: 900 }, locale: 'pt-BR' });
+async function abrir(nome, endereco, espera, navegador = nav, tela = {}) {
+  const contexto = await navegador.newContext({ viewport: { width: 1400, height: 900 }, locale: 'pt-BR', ...tela });
   const p = await contexto.newPage();
   const vistos = new Map();
   const dizer = (t) => { const n = (vistos.get(t) ?? 0) + 1; vistos.set(t, n); if (n < 3) console.log(`  [${nome}]`, t.slice(0, 2500)); };
@@ -67,7 +67,82 @@ async function arrastar(p, [x, y], [ax, ay]) {
   await p.mouse.up();
   await p.waitForTimeout(2500);
 }
+// menu do alto pela posição, item pela ordem
+async function menu(p, x, n) {
+  await p.mouse.click(x, 14);
+  await p.waitForTimeout(700);
+  for (let i = 0; i < n; i++) { await p.keyboard.press('ArrowDown'); await p.waitForTimeout(120); }
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(4000);
+}
+const fechar = async (p) => {
+  for (let i = 0; i < 4; i++) {
+    const x = p.locator('.titulo .fechar').last();
+    if (!await x.count()) return;
+    await x.click({ timeout: 3000 }).catch(() => {});
+    await p.waitForTimeout(700);
+  }
+};
+// abre cada item de um menu e fotografa
+async function itens(nome, x, lista) {
+  const p = await abrir(nome, '?abrir=' + basename(exemplo), 8000);
+  await p.mouse.click(336, 84);
+  await p.waitForTimeout(5000);
+  for (const [n, rotulo] of lista) {
+    await menu(p, x, n);
+    await estado(p, `${nome}-${rotulo}`);
+    await fechar(p);
+    await p.keyboard.press('Escape');
+  }
+}
+const [UTILIDADES, ANALISE, RESULTADOS] = [451, 522, 597];
 const tarefas = {
+  utilidades1: () => itens('util', UTILIDADES, [[1, 'psv'], [2, 'separador'], [4, 'binario'], [6, 'envelope'], [7, 'critico']]),
+  utilidades2: () => itens('util2', UTILIDADES, [[8, 'escoamento-frio'], [9, 'curvas'], [10, 'hidratos'], [11, 'mccabe'], [12, 'eos'], [13, 'pacotes']]),
+  analise: () => itens('analise', ANALISE, [[1, 'sensibilidade'], [2, 'otimizador'], [3, 'balanco'], [4, 'verificar'], [6, 'cenarios'], [7, 'controles'], [8, 'grafico']]),
+  relatorio: () => itens('relatorio', RESULTADOS, [[1, 'resultados'], [2, 'markdown']]),
+  async planilha() {
+    const p = await abrir('planilha', '?abrir=' + basename(exemplo), 8000);
+    await p.mouse.click(629, 114);
+    await p.waitForTimeout(3000);
+    await p.mouse.click(420, 260);
+    for (const t of ['12', '30', '=A1+B1']) { await p.keyboard.type(t, { delay: 50 }); await p.keyboard.press('Tab'); await p.waitForTimeout(300); }
+    await p.waitForTimeout(1000);
+    await estado(p, 'planilha-conta');
+  },
+  // tempo real: um passo por segundo de relógio
+  async temporeal() {
+    const p = await abrir('temporeal', '?abrir=VesselDepressurization.dwxml', 8000);
+    await p.mouse.click(564, 83);
+    await p.waitForTimeout(2000);
+    await p.mouse.click(110, 884);
+    await p.waitForTimeout(2000);
+    await p.mouse.click(58, 809);
+    await p.waitForTimeout(6000);
+    await estado(p, 'temporeal-rodando');
+    await p.waitForTimeout(5000);
+    await estado(p, 'temporeal-depois');
+    await p.mouse.click(95, 809);
+    await p.waitForTimeout(3000);
+    await estado(p, 'temporeal-parada');
+  },
+  async navegadores() {
+    const tentar = async (nome, motor, tela) => {
+      const n = motor ? await motor.launch() : nav;
+      const p = await abrir(nome, '?abrir=' + basename(exemplo), 8000, n, tela);
+      if (!tela) await p.mouse.click(336, 84); else await p.touchscreen.tap(...(tela.viewport.width > 700 ? [336, 84] : [200, 200]));
+      await p.waitForTimeout(5000);
+      await estado(p, nome + '-resolvido');
+      if (motor) await n.close();
+    };
+    const feitos = await Promise.allSettled([
+      tentar('firefox', firefox), tentar('webkit', webkit),
+      tentar('celular', null, { viewport: { width: 412, height: 800 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }),
+      tentar('celular-deitado', null, { viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }),
+      tentar('tablet', null, { viewport: { width: 1180, height: 820 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }),
+    ]);
+    for (const f of feitos) if (f.status === 'rejected') { ruins++; console.log('navegador falhou:', String(f.reason).slice(0, 600)); }
+  },
   // o assistente de simulação nova, página por página
   async nova() {
     const p = await abrir('inicio', '', 5000);
@@ -76,7 +151,6 @@ const tarefas = {
   // coluna com controle de nível e de pressão, com degrau na carga
   async dinamica() {
     const nome = 'BenzeneTolueneColumnDynamics.dwxmz';
-    copyFileSync(join(dirname(exemplo), nome), join(site, nome));
     const p = await abrir('dinamica', '?abrir=' + nome, 12000);
     await p.mouse.click(564, 83);             // modo dinâmico
     await p.waitForTimeout(3000);
@@ -194,8 +268,12 @@ const tarefas = {
     await estado(p, 'resultados');
   },
 };
-// um passo que falhe não impede os outros
-await Promise.all(Object.entries(tarefas).filter(([n]) => !process.env.TAREFAS || process.env.TAREFAS.split(',').includes(n)).map(([, t]) => t().catch((e) => { ruins++; console.log('passo falhou:', String(e).slice(0, 600)); })));
+// três por vez, para uma tarefa não roubar o processador da outra; uma que falhe não impede as demais
+const pedidas = process.env.TAREFAS?.split(',').filter(Boolean) ?? [];
+const fila = Object.entries(tarefas).filter(([n]) => !pedidas.length || pedidas.includes(n));
+await Promise.all([1, 2, 3].map(async () => {
+  for (let t; (t = fila.shift());) await t[1]().catch((e) => { ruins++; console.log(t[0], 'falhou:', String(e).slice(0, 600)); });
+}));
 await nav.close();
 servidor.close();
 process.exit(ruins ? 1 : 0);
