@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <Import Project="../motor.props" />
   <ItemGroup>
+    <ProjectReference Include="$(D)engine/DWSIM.FluentAPI/DWSIM.FluentAPI.csproj" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="2.88.9" />
   </ItemGroup>
 </Project>

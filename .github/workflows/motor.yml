@@ -7,6 +7,8 @@ on:
     inputs:
       usar:
         description: só comparar, com o que este build já compilou (número do run)
+      so_nativo:
+        description: compilar e resolver só no nativo (qualquer texto)
       arquivos:
         description: só estes exemplos, com o registro detalhado
 concurrency:
@@ -26,7 +28,10 @@ jobs:
       - name: Compilar
         run: dotnet build motor/nativo -c Release -p:DwsimMobile=true -clp:ErrorsOnly
       - name: Resolver
-        run: dotnet motor/nativo/bin/Release/net10.0/nativo.dll saida dwsim/tests/flowsheets/*.dwxm*
+        run: dotnet motor/nativo/bin/Release/net10.0/nativo.dll saida dwsim/tests/flowsheets/*.dwxm* $(ls exemplos/*.dwxm* 2>/dev/null)
+      - name: Montar o exemplo de controle de nível
+        if: inputs.so_nativo
+        run: dotnet motor/nativo/bin/Release/net10.0/nativo.dll --exemplo "$PWD/saida/ControleDeNivel.dwxmz"
       - uses: actions/upload-artifact@v4
         with:
           name: resultado-nativo
@@ -34,7 +39,7 @@ jobs:
           retention-days: 7
 
   wasm:
-    if: "!inputs.usar"
+    if: "!inputs.usar && !inputs.so_nativo"
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -77,7 +82,7 @@ jobs:
         run: |
           (cd testes && npm install --silent)
           cp motor/wasm/wwwroot/main.js saida/motor-wasm/
-          node testes/motor.mjs saida/motor-wasm saida/resultado-nativo dwsim/tests/flowsheets/${{ inputs.arquivos || '*.dwxm*' }}
+          node testes/motor.mjs saida/motor-wasm saida/resultado-nativo $(ls dwsim/tests/flowsheets/* exemplos/*.dwxm* 2>/dev/null | grep -F '${{ inputs.arquivos || '.dwxm' }}')
         env:
           DETALHE: ${{ inputs.arquivos }}
           PERFIL: ${{ inputs.arquivos || 'NaturalGas' }}

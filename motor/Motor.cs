@@ -9,7 +9,7 @@ using DWSIM.Interfaces;
 using DWSIM.Thermodynamics.Streams;
 using Newtonsoft.Json;
 
-static class Motor
+static partial class Motor
 {
     static Automation3 _dwsim;
 
@@ -42,23 +42,27 @@ static class Motor
         return JsonConvert.SerializeObject(new
         {
             nome, abrir, resolver, resolvido = f.Solved, objetos = f.SimulationObjects.Count,
-            erros = erros.Select(e => e.ToString()).ToArray(), correntes, dinamica = Dinamica(f)
+            erros = erros.Select(e => e.ToString()).ToArray(), correntes, gravado = Gravado(f), dinamica = Dinamica(nome, f)
         });
     }
 
     // os primeiros passos da simulação dinâmica, se o arquivo tiver uma
-    static object Dinamica(IFlowsheet f)
+    static object Dinamica(string nome, IFlowsheet f)
     {
         if (f.DynamicsManager.ScheduleList.Count == 0) return null;
         var t = Stopwatch.StartNew();
         try
         {
             var r = new DWSIM.Automation.DynamicRunner.IntegratorRunner(f).Run(
-                new DWSIM.Automation.DynamicRunner.IntegratorRunOptions { MaxSteps = f.SimulationObjects.Count > 10 ? 10 : 60 });
-            return new { segundos = t.Elapsed.TotalSeconds, passos = r.Steps, erros = r.Exceptions.Select(e => e.ToString()).ToArray(), correntes = Correntes(f) };
+                new DWSIM.Automation.DynamicRunner.IntegratorRunOptions { MaxSteps = nome.StartsWith("ControleDeNivel") ? 100000 : f.SimulationObjects.Count > 10 ? 10 : 60 });
+            return new { segundos = t.Elapsed.TotalSeconds, passos = r.Steps, erros = r.Exceptions.Select(e => e.ToString()).ToArray(), correntes = Correntes(f), gravado = Gravado(f) };
         }
         catch (Exception e) { return new { segundos = 0.0, passos = 0, erros = new[] { e.ToString() }, correntes = Array.Empty<object>() }; }
     }
+
+    // impressão digital do estado que o DWSIM grava a cada passo da dinâmica
+    static string Gravado(IFlowsheet f) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+        System.Text.Encoding.UTF8.GetBytes(f.GetSnapshot(DWSIM.Interfaces.Enums.SnapshotType.ObjectData).ToString())))[..16];
 
     static object[] Correntes(IFlowsheet f) => f.SimulationObjects.Values.OfType<MaterialStream>()
         .OrderBy(c => c.GraphicObject.Tag, StringComparer.Ordinal)

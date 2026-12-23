@@ -1,7 +1,9 @@
 // uso: nativo SAIDA ARQUIVO...   grava SAIDA/<arquivo>.json
+//      nativo --exemplo ARQUIVO  monta o exemplo de controle de nível
 using System;
 using System.IO;
 
+if (args[0] == "--exemplo") { Exemplo.Montar(args[1]); return; }
 Console.WriteLine(Motor.Iniciar());
 Directory.CreateDirectory(args[0]);
 foreach (var a in args[1..])
