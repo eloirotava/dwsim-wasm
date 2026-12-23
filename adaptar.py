@@ -146,4 +146,18 @@ for f in ("Thermodynamics/PropertyPackages/Base/PropertyPackage.vb", "UnitOperat
           "UnitOperations/CAPE-OPEN/CustomUO_CO.vb", "UnitOperations/Reactors/BaseReactor.vb",
           "UnitOperations/Reactors/BioReactor.vb", "UnitOperations/UnitOperations/PythonScriptUO.vb"):
     trocar(E + "DWSIM." + f, "IronPython.Hosting.Python.CreateEngine(", "SharedClasses.Scripting.IronPythonHost.CreateEngine(", 1)
+
+# no navegador a área do desenho só ganha tamanho depois; enquadrar antes joga os objetos para fora da tela
+trocar(U + "FlowsheetView.axaml.cs", "            _surface.Center((int)(Canvas.Bounds.Width * GlobalSettings.Settings.DpiScale)",
+       """            if (Canvas.Bounds.Width <= 0)
+            {
+                void Enquadrar(object? s, SizeChangedEventArgs e)
+                {
+                    if (e.NewSize.Width <= 0) return;
+                    Canvas.SizeChanged -= Enquadrar;
+                    Dispatcher.UIThread.Post(ZoomFit);
+                }
+                Canvas.SizeChanged += Enquadrar;
+            }
+            else _surface.Center((int)(Canvas.Bounds.Width * GlobalSettings.Settings.DpiScale)""", 1)
 print("adaptado")

@@ -16,7 +16,7 @@ TaskScheduler.UnobservedTaskException += (_, e) => Console.Error.WriteLine("tare
 System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
 
 var eu = Assembly.GetExecutingAssembly();
-foreach (var nome in eu.GetManifestResourceNames().Where(n => n.StartsWith("locales/")))
+foreach (var nome in eu.GetManifestResourceNames().Where(n => n.StartsWith("locales/") || n.StartsWith("samples/")))
 {
     var destino = System.IO.Path.Combine(AppContext.BaseDirectory, nome);
     System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(destino));

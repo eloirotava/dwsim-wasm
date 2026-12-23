@@ -35,24 +35,51 @@ const foto = (p, nome) => p.screenshot({ path: join(fotos, nome + '.png'), timeo
 const estado = async (p, nome) => { console.log(nome, 'janelas:', JSON.stringify(await p.evaluate(() => janelasAbertas()))); await foto(p, nome); };
 
 // passos.  um que falhe não impede os outros
-await Promise.all([
-  (async () => {
+const tarefas = {
+  // o assistente de simulação nova, página por página
+  async nova() {
     const p = await abrir('inicio', '', 5000);
-    await p.mouse.click(371, 230);            // cartão "New Simulation"
+    await p.mouse.click(371, 230);            // cartão "Nova Simulação"
+    await p.waitForTimeout(7000);
+    for (const pagina of ['nova1', 'nova2', 'nova3', 'nova4']) {
+      await p.mouse.click(1076, 735);         // "Avançar"
+      await p.waitForTimeout(5000);
+      await estado(p, pagina);
+    }
+  },
+  async exemplos() {
+    const p = await abrir('inicio-exemplos', '', 4000);
+    await p.mouse.click(107, 215);            // "Exemplos e Casos"
     await p.waitForTimeout(8000);
-    await estado(p, 'nova');
-  })(),
-  (async () => {
-    const p = await abrir('exemplo', '?abrir=' + encodeURIComponent(basename(exemplo)), 20000);
-    await p.mouse.click(700, 650);            // área vazia do desenho, para dar o foco
+    await estado(p, 'exemplos');
+  },
+  // resolver, editar, desenhar e salvar
+  async desenho() {
+    const p = await abrir('exemplo', '?abrir=' + encodeURIComponent(basename(exemplo)), 15000);
+    await p.mouse.click(1150, 700);           // área vazia do desenho, para dar o foco
     await p.keyboard.press('F5');
-    await p.waitForTimeout(10000);
+    await p.waitForTimeout(8000);
     await estado(p, 'resolvido');
-    await p.mouse.click(395, 114);            // aba "Results"
+    for (const [nome, x, y, ax, ay] of [['valvula', 1238, 590, 1050, 300], ['bomba', 1238, 405, 1050, 500]]) {
+      await p.mouse.move(x, y); await p.mouse.down();
+      for (let i = 1; i <= 10; i++) { await p.mouse.move(x + (ax - x) * i / 10, y + (ay - y) * i / 10); await p.waitForTimeout(60); }
+      await p.mouse.up();
+      await p.waitForTimeout(3000);
+      await estado(p, 'arrastou-' + nome);
+    }
+    const baixou = p.waitForEvent('download', { timeout: 20000 });
+    await p.mouse.click(19, 84);              // salvar
+    try { console.log('salvou:', (await baixou).suggestedFilename()); } catch (e) { ruins++; console.log('salvar não gerou download'); }
+    await estado(p, 'salvo');
+    await p.mouse.click(412, 114);            // "Resultados"
+    await p.waitForTimeout(2000);
+    await p.mouse.click(350, 193);
     await p.waitForTimeout(4000);
     await estado(p, 'resultados');
-  })(),
-].map((t) => t.catch((e) => { ruins++; console.log('passo falhou:', String(e).slice(0, 600)); })));
+  },
+};
+// um passo que falhe não impede os outros
+await Promise.all(Object.values(tarefas).map((t) => t().catch((e) => { ruins++; console.log('passo falhou:', String(e).slice(0, 600)); })));
 await nav.close();
 servidor.close();
 process.exit(ruins ? 1 : 0);
