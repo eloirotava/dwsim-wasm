@@ -114,4 +114,11 @@ trocar(U + "MainWindow.axaml.cs",
        "    private void InitializeSupport()\n    {\n        if (OperatingSystem.IsBrowser()) return;\n", 1)
 # a abertura espera dormindo, o que congelaria a página
 trocar(U + "SplashWindow.axaml.cs", "if (remaining > 0)", "if (remaining > 0 && !OperatingSystem.IsBrowser())", 1)
+# o WebView (painel do assistente de IA) e a partida de desktop trazem bibliotecas de outros sistemas
+trocar(U + "DWSIM.UI.Desktop.Avalonia.csproj",
+       r'    <PackageReference Include="(?:Avalonia\.Desktop|WebView\.Avalonia|WebView\.Avalonia\.Desktop)" />\n', "", 3, True)
+trocar(U + "DWSIM.UI.Desktop.Avalonia.csproj", "</Project>",
+       '  <ItemGroup>\n    <Compile Remove="Program.cs" />\n  </ItemGroup>\n</Project>', 1)
+trocar(U + "FlowsheetDockFactory.cs", "host.Child = new global::AvaloniaWebView.WebView { Url = url };",
+       "throw new System.NotSupportedException();", 1)
 print("adaptado")
