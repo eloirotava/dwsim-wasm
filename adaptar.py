@@ -317,4 +317,15 @@ trocar("external/ReoGrid/ReoGrid/Avalonia/AvaloniaControl.cs", "            base
             e.Handled = true;
         }
 """, 1)
+# tela de alta densidade: no navegador a escala só é conhecida depois que a janela existe
+trocar("ui/DWSIM.UI.Desktop.Avalonia/MainWindow.axaml.cs", "        InitializeComponent();\n        IconHelper.ApplyWindowIcon(this);\n",
+       """        InitializeComponent();
+        void Escala() => GlobalSettings.Settings.DpiScale = RenderScaling;
+        Escala();
+        Opened += (_, _) => Escala();
+        ScalingChanged += (_, _) => Escala();
+        IconHelper.ApplyWindowIcon(this);
+""", 1)
+trocar("ui/DWSIM.UI.Desktop.Avalonia/FlowsheetView.axaml.cs", "Canvas.Bounds.Width * GlobalSettings.Settings.DpiScale", "Canvas.Bounds.Width * Canvas.DpiScale", 3)
+trocar("ui/DWSIM.UI.Desktop.Avalonia/FlowsheetView.axaml.cs", "Canvas.Bounds.Height * GlobalSettings.Settings.DpiScale", "Canvas.Bounds.Height * Canvas.DpiScale", 3)
 print("adaptado")

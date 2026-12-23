@@ -143,7 +143,7 @@ const tarefas = {
     const p = await abrir('contas', '?abrir=' + basename(exemplo), 8000);
     await p.mouse.click(336, 84);
     await p.waitForTimeout(5000);
-    for (const [n, rotulo, x, y] of [[9, 'envelope', 369, 744], [12, 'hidratos', 700, 719], [13, 'critico', 840, 286], [8, 'escoamento-frio', 700, 719]]) {
+    for (const [n, rotulo, x, y] of [[9, 'envelope', 369, 744], [7, 'hidratos', 700, 719], [13, 'critico', 840, 286], [8, 'escoamento-frio', 700, 719]]) {
       await menu(p, UTILIDADES, n);
       await p.mouse.click(x, y);
       await p.waitForTimeout(12000);
@@ -174,7 +174,21 @@ const tarefas = {
     await estado(p, 'sens-grande');
     await p.mouse.click(170, 360);
     await p.waitForTimeout(1500);
-    await estado(p, 'sens-lista');
+    await p.mouse.click(63, 667);
+    for (const [x, v] of [[83, '300'], [240, '360']]) { await p.mouse.click(x, 422, { clickCount: 3 }); await p.keyboard.press('Control+A'); await p.keyboard.type(v); }
+    await p.mouse.click(170, 578);
+    await p.waitForTimeout(800);
+    await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter');
+    await p.waitForTimeout(800);
+    await p.mouse.click(170, 635);
+    await p.waitForTimeout(800);
+    await p.keyboard.press('End'); await p.keyboard.press('Enter');
+    await p.waitForTimeout(500);
+    await p.mouse.click(170, 672);
+    await p.waitForTimeout(500);
+    await p.mouse.move(170, 500); await p.mouse.wheel(0, 3000);
+    await p.waitForTimeout(800);
+    await estado(p, 'sens-pronta');
   },
   // tela de alta densidade de verdade, sem a emulação
   async densa() {
