@@ -12,9 +12,16 @@ arquivo aberto vai para um disco virtual da página, e o que o DWSIM grava sai c
 ## O que muda em relação ao DWSIM instalado
 
 - O cálculo usa um núcleo só e segura a página enquanto roda; casos pesados levam várias vezes mais tempo.
-- A simulação dinâmica atualiza a tela entre os passos e pode ser parada, mas é várias vezes mais lenta.
+- A simulação dinâmica atualiza a tela entre os passos e pode ser parada; leva de 1,5 a 6 vezes o tempo do nativo.
+- Na planilha, digitar em cima da célula já começa a edição (o original pede F2 ou duplo clique).
 - Não há CAPE-OPEN, extensões, nem a Biblioteca de Casos online.
 - Scripts em Python (IronPython) funcionam, sem a biblioteca padrão que fica em disco.
+
+## Exemplo de dinâmica
+
+`exemplos/ControleDeNivel.dwxmz`: separador de gás e óleo com controle de nível e de pressão, e a carga subindo
+30% aos 5 minutos. Abra, ligue o relógio de "Solver Dinâmico" (o DWSIM não guarda isso no arquivo), vá em
+"Controles do Integrador" e aperte ▶. São 40 minutos simulados em cerca de 1 minuto, com o gráfico ao vivo.
 
 ## Como é feito
 
