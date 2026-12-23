@@ -101,10 +101,12 @@ const tarefas = {
   // o caso da aula: carga sobe 30%, a malha de nível abre a válvula e assenta
   async nivel() {
     const p = await abrir('nivel', '?abrir=ControleDeNivel.dwxmz', 8000);
+    await p.mouse.click(564, 83);
+    await p.waitForTimeout(1500);
     await p.mouse.click(110, 884);
     await p.waitForTimeout(2000);
     await p.mouse.click(22, 809);
-    for (let i = 1; i <= 4; i++) { await p.waitForTimeout(15000); await estado(p, 'nivel-' + i * 15 + 's'); }
+    for (let i = 1; i <= 6; i++) { await p.waitForTimeout(20000); await estado(p, 'nivel-' + i * 20 + 's'); }
   },
   utilidades1: () => itens('util', UTILIDADES, [[1, 'psv'], [2, 'separador'], [4, 'binario'], [6, 'envelope'], [7, 'critico']]),
   utilidades2: () => itens('util2', UTILIDADES, [[8, 'escoamento-frio'], [9, 'curvas'], [10, 'hidratos'], [11, 'mccabe'], [12, 'eos'], [13, 'pacotes']]),
