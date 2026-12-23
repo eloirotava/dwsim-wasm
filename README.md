@@ -12,6 +12,7 @@ arquivo aberto vai para um disco virtual da página, e o que o DWSIM grava sai c
 ## O que muda em relação ao DWSIM instalado
 
 - O cálculo usa um núcleo só e segura a página enquanto roda; casos pesados levam várias vezes mais tempo.
+- A simulação dinâmica atualiza a tela entre os passos e pode ser parada, mas é várias vezes mais lenta.
 - Não há CAPE-OPEN, extensões, nem a Biblioteca de Casos online.
 - Scripts em Python (IronPython) funcionam, sem a biblioteca padrão que fica em disco.
 
