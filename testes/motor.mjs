@@ -27,7 +27,11 @@ async function resolver(nome, b64) {
       try {
         const ini = motor.iniciar();
         return { ...motor.resolver(nome, Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))), iniciar: ini.segundos };
-      } catch (e) { return { falha: String(e.stack ?? e) }; }
+      } catch (e) { 
+        const partes = [e?.constructor?.name, e?.name, e?.message, e?.stack, String(e), JSON.stringify(e)];
+        for (const k of e && typeof e === 'object' ? Reflect.ownKeys(e) : []) try { partes.push(`${String(k)}=${String(e[k])}`); } catch {}
+        return { falha: partes.filter(Boolean).join(' | ') };
+      }
     }, { nome, b64 });
   })().catch((e) => ({ falha: String(e) }));
   const r = await Promise.race([trabalho, new Promise((ok) => setTimeout(ok, LIMITE, { falha: `não terminou em ${LIMITE / 1000} s` }))]);
