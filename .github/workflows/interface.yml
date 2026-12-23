@@ -22,6 +22,12 @@ jobs:
           dotnet publish web -c Release -p:DwsimMobile=true -clp:ErrorsOnly
           cd web/bin/Release/net10.0/publish/wwwroot
           ls; du -sh .; du -a . | sort -rn | head -30
+      - name: Comprimir
+        run: |
+          cd web/bin/Release/net10.0/publish/wwwroot
+          find . -type f -size +2k ! -name '*.png' ! -name '*.br' -print0 | xargs -0 -P4 -n4 brotli -q 9 -k -f
+          echo "sem compressão: $(find . -type f ! -name '*.br' -printf '%s\n' | awk '{s+=$1}END{print s/1e6}') MB; brotli: $(find . -name '*.br' -printf '%s\n' | awk '{s+=$1}END{print s/1e6}') MB"
+          find . -name '*.br' -printf '%s %f\n' | sort -rn | head -12
       - name: Abrir no Chrome
         run: |
           (cd testes && npm install --silent)

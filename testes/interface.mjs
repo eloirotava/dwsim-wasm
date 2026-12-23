@@ -41,8 +41,19 @@ const tarefas = {
     const p = await abrir('inicio', '', 5000);
     await p.mouse.click(371, 230);            // cartão "Nova Simulação"
     await p.waitForTimeout(7000);
-    for (const pagina of ['nova1', 'nova2', 'nova3', 'nova4']) {
-      await p.mouse.click(1076, 735);         // "Avançar"
+    const avancar = () => p.mouse.click(1076, 735);
+    await avancar();
+    await p.waitForTimeout(4000);
+    for (const c of ['Methane', 'Water', 'N-decane']) {
+      await p.mouse.click(673, 240, { clickCount: 3 });
+      await p.keyboard.type(c, { delay: 40 });
+      await p.waitForTimeout(1500);
+      await p.keyboard.press('Enter');
+      await p.waitForTimeout(1000);
+    }
+    await estado(p, 'nova-componentes');
+    for (const pagina of ['nova-pacote', 'nova-unidades', 'nova-pronta']) {
+      await avancar();
       await p.waitForTimeout(5000);
       await estado(p, pagina);
     }
@@ -67,6 +78,14 @@ const tarefas = {
       await p.waitForTimeout(3000);
       await estado(p, 'arrastou-' + nome);
     }
+    await p.mouse.click(448, 147);            // ligar objetos: origem e destino
+    await p.mouse.click(635, 366); await p.waitForTimeout(800);
+    await p.mouse.click(1064, 314); await p.waitForTimeout(3000);
+    await estado(p, 'ligou');
+    await p.keyboard.press('Escape');
+    await p.mouse.click(388, 467);            // corrente "feed": abre o editor
+    await p.waitForTimeout(6000);
+    await estado(p, 'editor');
     const baixou = p.waitForEvent('download', { timeout: 20000 });
     await p.mouse.click(19, 84);              // salvar
     try { console.log('salvou:', (await baixou).suggestedFilename()); } catch (e) { ruins++; console.log('salvar não gerou download'); }
