@@ -31,6 +31,21 @@ static class Exemplo
             IntegrationStep = TimeSpan.FromSeconds(5), Duration = TimeSpan.FromMinutes(40),
             IntegratorName = "Degrau na carga", ScheduleDisplayName = "Degrau na carga"
         };
+        // primeiro o dimensionamento (válvulas, contornos, vaso e as duas malhas), depois o que o preparo ainda pedir
+        DynamicsSetupPlan.EnsureDynamicProperties(f.Inner);
+        var valvulas = ValveDesigner.Propose(f.Inner, opcoes);
+        var contornos = BoundaryStreams.Propose(f.Inner);
+        BoundaryStreams.TakePressuresFromValves(contornos, valvulas, _ => true);
+        foreach (var v in valvulas) { ValveDesigner.Apply(f.Inner, v); Console.WriteLine($"{v.Tag}: Kv {v.Kv:G4}, abertura {v.Opening:G4}%, {v.Characteristic}, {v.P1 / 1e5:G4} -> {v.P2 / 1e5:G4} bar"); }
+        foreach (var c in contornos) { BoundaryStreams.Apply(c); Console.WriteLine($"{c.Tag}: {c.Spec} {c.Pressure / 1e5:G4} bar"); }
+        foreach (var d in SeparatorDesigner.Propose(f.Inner, valvulas, opcoes))
+        {
+            d.ChangeGeometry = d.AddLevelControl = d.AddPressureControl = true;
+            SeparatorDesigner.ApplyGeometry(d);
+            foreach (var pid in SeparatorDesigner.ApplyLoops(f.Inner, d, opcoes.IntegrationStep.TotalSeconds))
+                Console.WriteLine($"{pid.GraphicObject.Tag}: Kp {pid.Kp:G4} Ki {pid.Ki:G4} Kd {pid.Kd:G4}, setpoint {pid.AdjustValue:G5}");
+            Console.WriteLine($"{d.Tag}: {d.Orientation} D {d.Diameter:G4} L {d.Length:G4} m, nível {d.LevelSetpoint:G4} m, residência {d.LiquidResidenceSeconds:F0} s");
+        }
         var feitos = new HashSet<string>();
         for (var volta = 0; volta < 4; volta++)
             foreach (var i in DynamicsSetupPlan.Propose(f.Inner, opcoes))
@@ -43,7 +58,7 @@ static class Exemplo
         // PROP_MS_2: vazão mássica; PROP_VA_5: abertura
         f.Dynamics.DefineEventSet("Carga +30% aos 5 min").AddStepChange("Carga", "PROP_MS_2", 13.0, 5.0.Minutes(), "kg/s", "carga de 10 para 13 kg/s");
         f.Dynamics.Integrator("Degrau na carga").ClearMonitoredVariables()
-            .Monitor("V-01", "Liquid Level", "m", "Nível V-01").Monitor("LV-01", "PROP_VA_5", "%", "Abertura LV-01").Monitor("Carga", "PROP_MS_2", "kg/s", "Carga");
+            .Monitor("V-01", "Liquid Level", "m", "Nível V-01").Monitor("V-01", "Operating Pressure", "bar", "Pressão V-01").Monitor("LV-01", "PROP_VA_5", "%", "Abertura LV-01").Monitor("Carga", "PROP_MS_2", "kg/s", "Carga");
         f.Dynamics.Schedule("Degrau na carga").WithEventSet("Carga +30% aos 5 min").MakeCurrent();
         f.Dynamics.EnableDynamicMode(true);
         f.Inner.AddGraphicObject(new OxyPlotGraphic(40, 400, 560, 300)
@@ -54,6 +69,8 @@ static class Exemplo
         foreach (var o in f.Inner.SimulationObjects.Values) Console.WriteLine($"{o.GraphicObject.Tag} {o.GetType().Name} x={o.GraphicObject.X} y={o.GraphicObject.Y}");
         f.Save(arquivo);
 
+        foreach (var t in new[] { "V-01", "LV-01", "PV-01" })
+            Console.WriteLine(t + ": " + string.Join(", ", ((IDictionary<string, object>)f.Inner.GetFlowsheetSimulationObject(t).ExtraProperties).Select(k => $"{k.Key}={k.Value}")));
         var r = f.RunDynamics("Degrau na carga").Execute();
         Console.WriteLine($"passos {r.Steps}, {r.WallClock.TotalSeconds:F1} s, erros: {string.Join(" / ", r.Errors.Select(e => e.Message))}");
         foreach (var s in r.Series)

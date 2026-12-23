@@ -214,4 +214,95 @@ trocar(R, "                while (i <= final)\n                {\n",
 for t, c in (("waittime", "options.RealTime"), ("synctime", "options.ClockSync")):
     trocar(R, f"if ({t} > 0 && {c}) Pace({t}, options.CancellationToken);",
            f"if ({t} > 0 && {c}) {{ if (ceder) await Task.Delay((int){t}); else Pace({t}, options.CancellationToken); }}", 1)
+
+# gravar o estado procurava cada propriedade por nome dezenas de vezes: 90% do tempo da simulação dinâmica.
+# as buscas passam a ficar guardadas, e o valor é lido uma vez; o XML gravado é o mesmo
+X = E + "DWSIM.XMLSerializer/XMLSerializer.vb"
+for membro, plural in (("Property", "Properties"), ("Field", "Fields")):
+    trocar(X, rf"Dim properties = obj\.GetType\(\)\.Get{plural}\(\)\.Where\(Function\(p\) p\.Name = prop\.Name\)\n( *)Dim attributes As Object\(\) = properties\(0\)\.GetCustomAttributes\(True\)",
+           r"Dim attributes As Object() = Memoria.De(obj.GetType).Atributos(prop.Name, Function() obj.GetType().Get" + plural + r"().Where(Function(p) p.Name = prop.Name)(0))", 2, True)
+trocar(X, "obj.GetType.GetProperties()", "Memoria.De(obj.GetType).Propriedades", 2)
+trocar(X, "obj.GetType.GetFields()", "Memoria.De(obj.GetType).Campos", 2)
+p = raiz / X
+t = p.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
+corte = t.index("Shared Function Serialize(")
+lendo, gravando = t[:corte], t[corte:]
+for busca, valor in (("obj.GetType.GetProperty(prop.Name).GetValue(obj, Nothing)", "valor"), ("obj.GetType.GetField(prop.Name).GetValue(obj)", "valor")):
+    assert gravando.count(busca) > 20, busca
+    gravando = gravando.replace(busca, valor)
+for antes, linha in (("                        If prop.CanRead Then\n", "                            Dim valor As Object = Memoria.De(obj.GetType).Propriedade(prop.Name).GetValue(obj, Nothing)\n"),
+                     ("                    If Not skip Then\n                        If TypeOf valor Is", None)):
+    assert gravando.count(antes) == 1, antes
+    gravando = gravando.replace(antes, antes + linha if linha else
+        "                    If Not skip Then\n                        Dim valor As Object = Memoria.De(obj.GetType).Campo(prop.Name).GetValue(obj)\n                        If TypeOf valor Is")
+t = (lendo + gravando).replace("obj.GetType.GetProperty(prop.Name)", "Memoria.De(obj.GetType).Propriedade(prop.Name)") \
+    .replace("obj.GetType.GetField(prop.Name)", "Memoria.De(obj.GetType).Campo(prop.Name)")
+t += """
+' o que a reflexão devolve sobre cada tipo, guardado na primeira consulta
+Public Class Memoria
+    Private Shared ReadOnly tipos As New Concurrent.ConcurrentDictionary(Of Type, Memoria)
+    Private ReadOnly tipo As Type
+    Private ReadOnly porNome As New Concurrent.ConcurrentDictionary(Of String, PropertyInfo)
+    Private ReadOnly camposPorNome As New Concurrent.ConcurrentDictionary(Of String, FieldInfo)
+    Private ReadOnly atributosPorNome As New Concurrent.ConcurrentDictionary(Of String, Object())
+    Private todas As PropertyInfo()
+    Private todos As FieldInfo()
+
+    Private Sub New(t As Type)
+        tipo = t
+    End Sub
+
+    Public Shared Function De(t As Type) As Memoria
+        Dim m As Memoria = Nothing
+        If Not tipos.TryGetValue(t, m) Then m = tipos.GetOrAdd(t, New Memoria(t))
+        Return m
+    End Function
+
+    Public ReadOnly Property Propriedades As PropertyInfo()
+        Get
+            If todas Is Nothing Then todas = tipo.GetProperties()
+            Return todas
+        End Get
+    End Property
+
+    Public ReadOnly Property Campos As FieldInfo()
+        Get
+            If todos Is Nothing Then todos = tipo.GetFields()
+            Return todos
+        End Get
+    End Property
+
+    Public Function Propriedade(nome As String) As PropertyInfo
+        Dim p As PropertyInfo = Nothing
+        If Not porNome.TryGetValue(nome, p) Then
+            p = tipo.GetProperty(nome)
+            porNome(nome) = p
+        End If
+        Return p
+    End Function
+
+    Public Function Campo(nome As String) As FieldInfo
+        Dim c As FieldInfo = Nothing
+        If Not camposPorNome.TryGetValue(nome, c) Then
+            c = tipo.GetField(nome)
+            camposPorNome(nome) = c
+        End If
+        Return c
+    End Function
+
+    Public Function Atributos(nome As String, membro As Func(Of MemberInfo)) As Object()
+        Dim a As Object() = Nothing
+        If Not atributosPorNome.TryGetValue(nome, a) Then
+            a = membro().GetCustomAttributes(True)
+            atributosPorNome(nome) = a
+        End If
+        Return a
+    End Function
+End Class
+"""
+p.write_text(t, encoding="utf-8-sig")
+B = E + "DWSIM.Thermodynamics/BaseClasses/ThermodynamicsBase.vb"
+trocar(B, "Dim props As PropertyInfo() = Me.GetType.GetProperties()\n                For Each fi As PropertyInfo In props\n                    If TypeOf Me",
+       "Dim props As PropertyInfo() = XMLSerializer.Memoria.De(Me.GetType).Propriedades\n                For Each fi As PropertyInfo In props\n                    If TypeOf Me", 1)
+trocar(B, "Me.GetType.GetProperty(fi.Name).GetValue(Me, Nothing)", "XMLSerializer.Memoria.De(Me.GetType).Propriedade(fi.Name).GetValue(Me, Nothing)", 3)
 print("adaptado")
