@@ -20,6 +20,8 @@
   <ItemGroup>
     <PackageReference Include="Avalonia.Browser" Version="11.3.15" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.15" />
+    <!-- a versão que o Dock pede, acima da fixada no DWSIM -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <ProjectReference Include="$(D)ui/DWSIM.UI.Desktop.Avalonia/DWSIM.UI.Desktop.Avalonia.csproj" />
   </ItemGroup>
   <ItemGroup>
