@@ -15,9 +15,12 @@ async function resolver(nome, b64) {
   const pagina = await nav.newPage();
   const erros = [];
   pagina.on('pageerror', (e) => erros.push(String(e.stack ?? e)));
-  pagina.on('console', (m) => { if (erros.length < 40) erros.push(m.text()); });
+  pagina.on('console', (m) => { erros.push(m.text());
+    if (erros.length > 60) erros.splice(20, 1);
+    if (m.type() === 'error') for (const a of m.args()) a.evaluate((x) => [x?.name, x?.message, x?.stack, x?.status].join(' | ')).then((t) => erros.push(t)).catch(() => {});
+  });
   const trabalho = (async () => {
-    await pagina.goto('http://localhost:8123/?teste');
+    await pagina.goto('http://localhost:8123/?teste' + (process.env.DETALHE ? '=detalhe' : ''));
     await pagina.waitForFunction(() => window.pronto || window.falhou, null, { timeout: 60000 });
     return await pagina.evaluate(({ nome, b64 }) => {
       if (window.falhou) return { falha: window.falhou };
@@ -62,7 +65,7 @@ for (const a of arquivos) {
   linhas.push(`| ${nome} | ${n.resolver?.toFixed(2) ?? '-'} s | ${w.resolver?.toFixed(2) ?? '-'} s | ${maior.toExponential(1)} ${onde} | ${situacao} |`);
   console.log(linhas.at(-1));
   if (n.falha) console.log('  nativo:', n.falha.slice(0, 1500));
-  if (w.falha) console.log('  wasm:', w.falha.slice(0, 1200));
+  if (w.falha) console.log('  wasm:', w.falha.slice(0, process.env.DETALHE ? 12000 : 1200));
   else if (!ok) console.log('  erros wasm:', w.erros.join('\n').slice(0, 1200), '\n  erros nativo:', n.erros?.join('\n').slice(0, 800));
 }
 if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, linhas.join('\n') + '\n', { flag: 'a' });

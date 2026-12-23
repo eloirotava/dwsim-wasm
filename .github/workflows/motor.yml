@@ -7,6 +7,8 @@ on:
     inputs:
       usar:
         description: só comparar, com o que este build já compilou (número do run)
+      arquivos:
+        description: só estes exemplos, com o registro detalhado
 concurrency:
   group: motor-${{ github.ref }}
   cancel-in-progress: true
@@ -74,4 +76,7 @@ jobs:
       - name: Resolver no Chrome e comparar
         run: |
           (cd testes && npm install --silent)
-          node testes/motor.mjs saida/motor-wasm saida/resultado-nativo dwsim/tests/flowsheets/*.dwxm*
+          cp motor/wasm/wwwroot/main.js saida/motor-wasm/
+          node testes/motor.mjs saida/motor-wasm saida/resultado-nativo dwsim/tests/flowsheets/${{ inputs.arquivos || '*.dwxm*' }}
+        env:
+          DETALHE: ${{ inputs.arquivos }}

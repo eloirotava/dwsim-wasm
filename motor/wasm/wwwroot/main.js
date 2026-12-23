@@ -2,7 +2,7 @@ import { dotnet } from './_framework/dotnet.js';
 const saida = document.getElementById('saida');
 const campo = document.getElementById('arquivo');
 try {
-  const { getAssemblyExports, getConfig, runMain } = await dotnet.create();
+  const { getAssemblyExports, getConfig, runMain } = await dotnet.withDiagnosticTracing(location.search.includes('teste=detalhe')).create();
   await runMain();
   const { Ponte } = await getAssemblyExports(getConfig().mainAssemblyName);
   window.motor = {
