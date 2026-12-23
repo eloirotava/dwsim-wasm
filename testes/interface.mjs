@@ -7,6 +7,7 @@ import { servir } from './servidor.mjs';
 const [site, fotos, exemplo] = process.argv.slice(2);
 mkdirSync(fotos, { recursive: true });
 for (const a of readdirSync(dirname(exemplo)).filter((a) => a.includes('.dwxm'))) copyFileSync(join(dirname(exemplo), a), join(site, a));
+for (const a of readdirSync('exemplos')) copyFileSync(join('exemplos', a), join(site, a));
 const servidor = servir(site, 8124);
 const nav = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] });
 let ruins = 0;
@@ -97,6 +98,14 @@ async function itens(nome, x, lista) {
 }
 const [UTILIDADES, ANALISE, RESULTADOS] = [451, 522, 597];
 const tarefas = {
+  // o caso da aula: carga sobe 30%, a malha de nível abre a válvula e assenta
+  async nivel() {
+    const p = await abrir('nivel', '?abrir=ControleDeNivel.dwxmz', 8000);
+    await p.mouse.click(110, 884);
+    await p.waitForTimeout(2000);
+    await p.mouse.click(22, 809);
+    for (let i = 1; i <= 4; i++) { await p.waitForTimeout(15000); await estado(p, 'nivel-' + i * 15 + 's'); }
+  },
   utilidades1: () => itens('util', UTILIDADES, [[1, 'psv'], [2, 'separador'], [4, 'binario'], [6, 'envelope'], [7, 'critico']]),
   utilidades2: () => itens('util2', UTILIDADES, [[8, 'escoamento-frio'], [9, 'curvas'], [10, 'hidratos'], [11, 'mccabe'], [12, 'eos'], [13, 'pacotes']]),
   analise: () => itens('analise', ANALISE, [[1, 'sensibilidade'], [2, 'otimizador'], [3, 'balanco'], [4, 'verificar'], [6, 'cenarios'], [7, 'controles'], [8, 'grafico']]),

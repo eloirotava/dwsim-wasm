@@ -33,6 +33,7 @@
     <EmbeddedResource Include="$(D)locales/pt-BR/*.po" LogicalName="locales/pt-BR/%(Filename).po" />
     <EmbeddedResource Include="$(D)locales/es/*.po" LogicalName="locales/es/%(Filename).po" />
     <EmbeddedResource Include="$(D)tests/flowsheets/*.dwxm*" LogicalName="samples/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../exemplos/*.dwxm*" LogicalName="samples/%(Filename)%(Extension)" />
   </ItemGroup>
   <Import Project="../aot.targets" />
 </Project>
