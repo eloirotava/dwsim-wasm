@@ -42,4 +42,4 @@ var vida = (IClassicDesktopStyleApplicationLifetime)Application.Current.Applicat
 vida.MainWindow.Show();
 Janelas.Pronto();
 Arquivos.Comecar();
-Console.WriteLine("dwsim-wasm: janela principal aberta");
+Console.WriteLine($"dwsim-wasm: janela principal aberta, idioma {DWSIM.GlobalSettings.Settings.UILanguage}, catálogos: {string.Join(" ", DWSIM.Localization.L10n.AvailableLanguages())}");

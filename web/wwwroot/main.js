@@ -4,6 +4,7 @@ const etapa = document.getElementById('etapa');
 const barra = document.querySelector('#barra i');
 try {
   const { getAssemblyExports, getConfig, runMain } = await dotnet
+    .withEnvironmentVariable('LC_ALL', navigator.language.replace('-', '_') + '.UTF-8')
     .withModuleConfig({
       onDownloadResourceProgress: (feitos, total) => {
         barra.style.width = `${(100 * feitos) / total}%`;
