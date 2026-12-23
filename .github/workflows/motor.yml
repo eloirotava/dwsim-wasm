@@ -43,7 +43,7 @@ jobs:
       - run: dotnet workload install wasm-tools
       - name: Compilar
         run: |
-          dotnet publish motor/wasm -c Release -p:DwsimMobile=true -p:WasmDedup=true -clp:ErrorsOnly
+          dotnet publish motor/wasm -c Release -p:DwsimMobile=true -clp:ErrorsOnly
           cd motor/wasm/bin/Release/net10.0/publish/wwwroot
           du -sh .; du -a . | sort -rn | head -25
       - uses: actions/upload-artifact@v4

@@ -12,6 +12,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Motor.cs" />
     <ProjectReference Include="$(D)engine/DWSIM.Automation/DWSIM.Automation.csproj" />
     <Reference Include="CapeOpen"><HintPath>$(D)lib/CapeOpen.dll</HintPath></Reference>
+    <Reference Include="Interop.CAPEOPEN110"><HintPath>$(D)lib/Interop.CAPEOPEN110.dll</HintPath></Reference>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 </Project>

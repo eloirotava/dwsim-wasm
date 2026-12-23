@@ -1,7 +1,7 @@
 // Abre a interface no Chrome e tira fotos.  uso: node interface.mjs SITE FOTOS EXEMPLO
 import { chromium } from 'playwright-core';
 import { copyFileSync, mkdirSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { servir } from './servidor.mjs';
 
 const [site, fotos, exemplo] = process.argv.slice(2);
@@ -68,6 +68,16 @@ const tarefas = {
     await p.mouse.click(107, 215);            // "Exemplos e Casos"
     await p.waitForTimeout(8000);
     await estado(p, 'exemplos');
+  },
+  // um bloco em Python e um CAPE-OPEN, pela interface
+  async python() {
+    const nome = 'ChemSepColumnSnapshot.dwxmz';
+    copyFileSync(join(dirname(exemplo), nome), join(site, nome));
+    const p = await abrir('python', '?abrir=' + nome, 10000);
+    await p.mouse.click(1150, 700);
+    await p.keyboard.press('F5');
+    await p.waitForTimeout(12000);
+    await estado(p, 'python-resolvido');
   },
   // resolver, editar, desenhar e salvar
   async desenho() {
