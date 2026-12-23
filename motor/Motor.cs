@@ -61,8 +61,13 @@ static partial class Motor
     }
 
     // impressão digital do estado que o DWSIM grava a cada passo da dinâmica
-    static string Gravado(IFlowsheet f) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
-        System.Text.Encoding.UTF8.GetBytes(f.GetSnapshot(DWSIM.Interfaces.Enums.SnapshotType.ObjectData).ToString())))[..16];
+    static string Gravado(IFlowsheet f)
+    {
+        var xml = f.GetSnapshot(DWSIM.Interfaces.Enums.SnapshotType.ObjectData).ToString();
+        if (GuardarEm != null) File.WriteAllText(GuardarEm, xml);
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(xml)))[..16];
+    }
+    public static string GuardarEm;
 
     static object[] Correntes(IFlowsheet f) => f.SimulationObjects.Values.OfType<MaterialStream>()
         .OrderBy(c => c.GraphicObject.Tag, StringComparer.Ordinal)
