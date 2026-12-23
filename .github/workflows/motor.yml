@@ -1,0 +1,49 @@
+name: motor
+on:
+  push:
+    branches: [main]
+    paths: [adaptar.py, upstream.txt, 'motor/**', 'testes/**', .github/workflows/motor.yml]
+  workflow_dispatch:
+concurrency: { group: motor-${{ github.ref }}, cancel-in-progress: true }
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+jobs:
+  motor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ hashFiles('upstream.txt', '**/*.csproj', 'motor/motor.props') }}
+          restore-keys: nuget-
+      - name: Código do dwsim11
+        run: |
+          git init -q dwsim && cd dwsim
+          git remote add origin https://github.com/DanWBR/dwsim11
+          git fetch -q --depth 1 origin "$(cat ../upstream.txt)" && git checkout -q FETCH_HEAD
+          git submodule update --init --depth 1
+          cd .. && python3 adaptar.py dwsim
+      - name: Ferramentas wasm
+        run: dotnet workload install wasm-tools
+      - name: Compilar nativo
+        run: dotnet build motor/nativo -c Release -p:DwsimMobile=true -clp:ErrorsOnly -o saida/nativo
+      - name: Resolver nativo
+        run: dotnet saida/nativo/nativo.dll saida/resultado dwsim/tests/flowsheets/*.dwxm*
+      - name: Compilar wasm
+        run: |
+          dotnet publish motor/wasm -c Release -p:DwsimMobile=true -clp:ErrorsOnly -o saida/wasm
+          du -sh saida/wasm/wwwroot; du -a saida/wasm/wwwroot | sort -rn | head -25
+      - uses: actions/upload-artifact@v4
+        with: { name: motor, path: saida/wasm/wwwroot, retention-days: 7 }
+      - name: Resolver no Chrome e comparar
+        run: |
+          (cd testes && npm install --silent)
+          node testes/motor.mjs saida/wasm/wwwroot saida/resultado dwsim/tests/flowsheets/*.dwxm*
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: resultado, path: saida/resultado, retention-days: 7, if-no-files-found: ignore }

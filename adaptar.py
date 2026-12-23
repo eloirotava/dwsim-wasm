@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Adapta o código do dwsim11 para o navegador.  uso: adaptar.py PASTA_DO_DWSIM
+
+O navegador tem uma thread só: esperar por uma tarefa que ainda não rodou falha.
+As tarefas que o motor espera passam a rodar na hora, só no navegador.
+Cada troca confere quantas vezes aconteceu: se o original mudar, o script para.
+"""
+import re
+import sys
+from pathlib import Path
+
+raiz = Path(sys.argv[1])
+TH = "Global.DWSIM.SharedClasses.TaskHelper"
+
+
+def trocar(arquivo, padrao, novo, vezes, regex=False):
+    p = raiz / arquivo
+    bruto = p.read_bytes()
+    bom = bruto.startswith(b"\xef\xbb\xbf")
+    texto = bruto.decode("utf-8-sig")
+    crlf = "\r\n" in texto
+    texto = texto.replace("\r\n", "\n")
+    texto, n = re.subn(padrao if regex else re.escape(padrao),
+                       novo if regex else (lambda _: novo), texto)
+    if n != vezes:
+        sys.exit(f"{arquivo}: esperava {vezes} trocas de {padrao!r}, houve {n}")
+    if crlf:
+        texto = texto.replace("\n", "\r\n")
+    p.write_bytes((b"\xef\xbb\xbf" if bom else b"") + texto.encode("utf-8"))
+
+
+# --- tarefas -----------------------------------------------------------------
+(raiz / "engine/DWSIM.SharedClasses/TaskHelper/TaskHelper.vb").write_text("""\
+Public Class TaskHelper
+
+    ''' <summary>No navegador a tarefa roda na hora; nas outras plataformas, no pool de threads.</summary>
+    Public Shared Function Run(action As Action) As Task
+        If Not OperatingSystem.IsBrowser() Then Return Task.Run(action)
+        Return Start(New Task(action))
+    End Function
+
+    Public Shared Function Run(action As Action, ct As Threading.CancellationToken) As Task
+        If Not OperatingSystem.IsBrowser() Then Return Task.Run(action, ct)
+        If ct.IsCancellationRequested Then Return Task.FromCanceled(ct)
+        Return Start(New Task(action, ct))
+    End Function
+
+    ''' <summary>Começa uma tarefa já criada. A exceção, se houver, fica guardada nela.</summary>
+    Public Shared Function Start(Of T As Task)(tarefa As T) As T
+        If OperatingSystem.IsBrowser() Then
+            tarefa.RunSynchronously(TaskScheduler.Default)
+        Else
+            tarefa.Start(TaskScheduler.Default)
+        End If
+        Return tarefa
+    End Function
+
+End Class
+""", encoding="utf-8")
+
+E = "engine/"
+FA = E + "DWSIM.Thermodynamics/FlashAlgorithms/"
+for f in ("NestedLoops.vb", "NestedLoops_v2.vb"):
+    trocar(FA + f, r"(?m)^( +)(t[1-4])\.Start\(\)$", rf"\1{TH}.Start(\2)", 4, True)
+trocar(E + "DWSIM.Thermodynamics/PropertyPackages/Base/PropertyPackage.vb",
+       "= Task.Run(Sub() lnfug", f"= {TH}.Run(Sub() lnfug", 2)
+trocar(E + "DWSIM.SharedClasses.DataRegression/Estimation/ParameterEstimator.vb",
+       "= Task.Run(Sub()", f"= {TH}.Run(Sub()", 12)
+trocar(E + "DWSIM.SharedClasses.DataRegression/Engine/RegressionEngine.vb",
+       "Task.Factory.StartNew(", f"{TH}.Run(", 4)
+trocar(E + "DWSIM.UnitOperations/LogicalBlocks/Adjust.vb",
+       "Task.Factory.StartNew(", f"{TH}.Run(", 4)
+trocar(E + "DWSIM.UnitOperations/LogicalBlocks/Adjust.vb",
+       "End Sub).GetAwaiter().GetResult()",
+       "End Sub, TaskContinuationOptions.ExecuteSynchronously).GetAwaiter().GetResult()", 4)
+for f in ("DWSIM.Automation/Flowsheet2.cs", "DWSIM.Automation.DynamicRunner/Flowsheet.cs"):
+    trocar(E + f, "st.Start(TaskScheduler.Default);",
+           "global::DWSIM.SharedClasses.TaskHelper.Start(st);", 1)
+
+# --- caminhos: no navegador Assembly.Location é vazio ------------------------
+AQUI = 'System.IO.Path.Combine(System.AppContext.BaseDirectory, "DWSIM.dll")'
+LOCAL = (r"(?:(?:System\.Reflection\.)?Assembly\.GetExecutingAssembly(?:\(\))?"
+         r"|(?:typeof|GetType)\((?:Bootstrap|License|Utility|Reactor_AnaerobicDigester)\)\.Assembly"
+         r"|Assembly\.GetAssembly\(New SystemsOfUnits\.SI\(\)\.GetType\(\)\))\.Location")
+for f, n in (("DWSIM.FlowsheetBase/FlowsheetBase.vb", 4),
+             ("DWSIM.FluentAPI/Bootstrap.cs", 1), ("DWSIM.FluentAPI/License.cs", 1),
+             ("DWSIM.Automation/Automation.cs", 9),
+             ("DWSIM.SharedClasses/Scripting/IronPythonHost.vb", 1),
+             ("DWSIM.UnitOperations/Reactors/AnaerobicDigester.vb", 1),
+             ("DWSIM.SharedClasses/Misc/Utilities.vb", 6)):
+    trocar(E + f, LOCAL, AQUI, n, True)
+
+# não há pasta de extensões onde procurar DLL
+trocar(E + "DWSIM.Automation/Automation.cs",
+       "        static Assembly LoadAssembly(object sender, ResolveEventArgs args)\n        {\n",
+       "        static Assembly LoadAssembly(object sender, ResolveEventArgs args)\n        {\n"
+       "            if (System.OperatingSystem.IsBrowser()) return null;\n", 1)
+trocar(E + "DWSIM.FlowsheetBase/FlowsheetBase.vb",
+       "        Dim directories = New List(Of String)({\n",
+       "        If OperatingSystem.IsBrowser() Then Return Nothing\n\n"
+       "        Dim directories = New List(Of String)({\n", 1)
+print("adaptado")
