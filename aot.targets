@@ -1,0 +1,26 @@
+<Project>
+  <!--
+    Compilação antecipada (AOT) só do que faz conta; o resto segue interpretado, para o pacote não crescer à toa.
+    O .NET exige o "trimming" para fazer AOT.  Aqui ele roda sem cortar nada: o DWSIM acha classes por reflexão.
+  -->
+  <PropertyGroup>
+    <RunAOTCompilation>true</RunAOTCompilation>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <WasmDedup>false</WasmDedup>
+    <Numericos>;System.Private.CoreLib;System.Linq;System.Collections;MathNet.Numerics;Microsoft.VisualBasic.Core;DWSIM.Thermodynamics;DWSIM.Thermodynamics.AdvancedEOS.GERG2008;DWSIM.Thermodynamics.AdvancedEOS.PCSAFT;DWSIM.Thermodynamics.AdvancedEOS.PRSRKTDep;DWSIM.UnitOperations;DWSIM.FlowsheetSolver;DWSIM.SharedClasses;DWSIM.ExtensionMethods;DWSIM.GlobalSettings;DWSIM.MathOps;DWSIM.MathOps.DotNumerics;DWSIM.MathOps.Mapack;DWSIM.MathOps.RandomOps;DWSIM.MathOps.SimpsonIntegrator;DWSIM.MathOps.SwarmOps;DWSIM.Numerics.Ipopt;DWSIM.Numerics.Ipopt.Core;DWSIM.Numerics.Ipopt.Sparse;</Numericos>
+  </PropertyGroup>
+  <Target Name="NaoCortar" BeforeTargets="PrepareForILLink" DependsOnTargets="_ComputeManagedAssemblyToLink">
+    <ItemGroup>
+      <ManagedAssemblyToLink Update="@(ManagedAssemblyToLink)" IsTrimmable="false" />
+    </ItemGroup>
+  </Target>
+  <Target Name="EscolherAot" BeforeTargets="_WasmAotCompileApp">
+    <ItemGroup>
+      <_AOT_InternalForceInterpretAssemblies Include="@(_WasmAssembliesInternal)" Condition="!$(Numericos.Contains(';%(Filename);'))" />
+    </ItemGroup>
+    <Message Importance="high" Text="AOT: @(_WasmAssembliesInternal->Count()) bibliotecas, @(_AOT_InternalForceInterpretAssemblies->Count()) interpretadas" />
+  </Target>
+</Project>

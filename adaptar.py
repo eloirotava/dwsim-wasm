@@ -128,4 +128,22 @@ trocar("ui/DWSIM.UI.Shared.Avalonia/FlowsheetCanvas.cs", "OperatingSystem.IsAndr
        "OperatingSystem.IsAndroid() || OperatingSystem.IsIOS() || OperatingSystem.IsBrowser()", 1)
 trocar("ui/DWSIM.UI.Desktop.Editors.Avalonia/UnitOperations/PipeRouteDesigner.cs", r"(PixelFormats|SKColorType)\.Bgra8888",
        r"\1.Rgba8888", 2, True)
+
+# o IronPython lê a codificação do console ao carregar, e o navegador não tem console
+trocar(E + "DWSIM.SharedClasses/Scripting/IronPythonHost.vb", "    Public Module IronPythonHost\n", """    Public Module IronPythonHost
+
+        Public Function CreateEngine(Optional opts As IDictionary(Of String, Object) = Nothing) As Microsoft.Scripting.Hosting.ScriptEngine
+            If opts Is Nothing Then opts = New Dictionary(Of String, Object)()
+            If Not OperatingSystem.IsBrowser() Then Return IronPython.Hosting.Python.CreateEngine(opts)
+            Dim runtime = IronPython.Hosting.Python.CreateRuntime(opts)
+            runtime.IO.SetInput(New MemoryStream(), System.Text.Encoding.UTF8)
+            runtime.IO.SetOutput(Console.OpenStandardOutput(), System.Text.Encoding.UTF8)
+            runtime.IO.SetErrorOutput(Console.OpenStandardError(), System.Text.Encoding.UTF8)
+            Return IronPython.Hosting.Python.GetEngine(runtime)
+        End Function
+""", 1)
+for f in ("Thermodynamics/PropertyPackages/Base/PropertyPackage.vb", "UnitOperations/Controllers/PythonController.vb",
+          "UnitOperations/CAPE-OPEN/CustomUO_CO.vb", "UnitOperations/Reactors/BaseReactor.vb",
+          "UnitOperations/Reactors/BioReactor.vb", "UnitOperations/UnitOperations/PythonScriptUO.vb"):
+    trocar(E + "DWSIM." + f, "IronPython.Hosting.Python.CreateEngine(", "SharedClasses.Scripting.IronPythonHost.CreateEngine(", 1)
 print("adaptado")

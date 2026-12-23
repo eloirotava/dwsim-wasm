@@ -10,4 +10,5 @@
     <!-- traz o Skia nativo e a ordem de ligação que o .NET 10 exige -->
     <PackageReference Include="Avalonia.Browser" Version="11.3.15" />
   </ItemGroup>
+  <Import Project="../../aot.targets" />
 </Project>

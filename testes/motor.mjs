@@ -60,8 +60,8 @@ for (const a of arquivos) {
   linhas.push(`| ${nome} | ${n.resolver?.toFixed(2) ?? '-'} s | ${w.resolver?.toFixed(2) ?? '-'} s | ${maior.toExponential(1)} ${onde} | ${situacao} |`);
   console.log(linhas.at(-1));
   if (n.falha) console.log('  nativo:', n.falha.slice(0, 1500));
-  if (w.falha) console.log('  wasm:', w.falha.slice(0, 2500));
-  else if (!ok) console.log('  erros wasm:', w.erros.join('\n').slice(0, 2500), '\n  erros nativo:', n.erros?.join('\n').slice(0, 800));
+  if (w.falha) console.log('  wasm:', w.falha.slice(0, 1200));
+  else if (!ok) console.log('  erros wasm:', w.erros.join('\n').slice(0, 1200), '\n  erros nativo:', n.erros?.join('\n').slice(0, 800));
 }
 if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, linhas.join('\n') + '\n', { flag: 'a' });
 await Promise.race([nav.close(), new Promise((ok) => setTimeout(ok, 5000))]);

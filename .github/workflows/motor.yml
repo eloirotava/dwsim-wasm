@@ -2,7 +2,7 @@ name: motor
 on:
   push:
     branches: [main]
-    paths: [adaptar.py, upstream.txt, global.json, 'motor/**', testes/motor.mjs, testes/servidor.mjs, '.github/actions/**', .github/workflows/motor.yml]
+    paths: [adaptar.py, aot.targets, upstream.txt, global.json, 'motor/**', testes/motor.mjs, testes/servidor.mjs, '.github/actions/**', .github/workflows/motor.yml]
   workflow_dispatch:
 concurrency:
   group: motor-${{ github.ref }}
