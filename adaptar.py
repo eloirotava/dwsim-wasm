@@ -142,6 +142,14 @@ trocar(E + "DWSIM.SharedClasses/Scripting/IronPythonHost.vb", "    Public Module
             Return IronPython.Hosting.Python.GetEngine(runtime)
         End Function
 """, 1)
+# e não há biblioteca do Python no disco: a busca por pastas pede "stat", que falha; módulos embutidos e .NET bastam
+trocar(E + "DWSIM.SharedClasses/Scripting/IronPythonHost.vb", "            AddStandardLibraryPaths(engine)\n", """            If OperatingSystem.IsBrowser() Then
+                engine.SetSearchPaths(New List(Of String)())
+                DirectCast(IronPython.Hosting.Python.GetSysModule(engine).GetVariable("path_hooks"), System.Collections.IList).Clear()
+            Else
+                AddStandardLibraryPaths(engine)
+            End If
+""", 1)
 for f in ("Thermodynamics/PropertyPackages/Base/PropertyPackage.vb", "UnitOperations/Controllers/PythonController.vb",
           "UnitOperations/CAPE-OPEN/CustomUO_CO.vb", "UnitOperations/Reactors/BaseReactor.vb",
           "UnitOperations/Reactors/BioReactor.vb", "UnitOperations/UnitOperations/PythonScriptUO.vb"):

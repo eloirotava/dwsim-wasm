@@ -80,3 +80,4 @@ jobs:
           node testes/motor.mjs saida/motor-wasm saida/resultado-nativo dwsim/tests/flowsheets/${{ inputs.arquivos || '*.dwxm*' }}
         env:
           DETALHE: ${{ inputs.arquivos }}
+          PERFIL: NaturalGas

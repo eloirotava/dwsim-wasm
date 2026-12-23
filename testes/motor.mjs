@@ -39,6 +39,26 @@ async function resolver(nome, b64) {
   pagina.close().catch(() => {});
   return r;
 }
+// PERFIL=arquivo: onde o tempo vai
+async function perfil(arquivo) {
+  const pagina = await nav.newPage();
+  await pagina.goto('http://localhost:8123/?teste');
+  await pagina.waitForFunction(() => window.pronto || window.falhou, null, { timeout: 60000 });
+  const cdp = await pagina.context().newCDPSession(pagina);
+  await cdp.send('Profiler.enable');
+  await cdp.send('Profiler.setSamplingInterval', { interval: 2000 });
+  await pagina.evaluate(() => { motor.iniciar(); });
+  await cdp.send('Profiler.start');
+  await pagina.evaluate(({ nome, b64 }) => { motor.resolver(nome, Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))); }, { nome: basename(arquivo), b64: readFileSync(arquivo).toString('base64') });
+  const { profile } = await cdp.send('Profiler.stop');
+  const proprio = new Map();
+  for (const n of profile.nodes) proprio.set(n.callFrame.functionName, (proprio.get(n.callFrame.functionName) ?? 0) + n.hitCount);
+  const total = [...proprio.values()].reduce((a, b) => a + b, 0);
+  console.log(`perfil de ${basename(arquivo)}, tempo próprio:`);
+  for (const [f, n] of [...proprio].sort((a, b) => b[1] - a[1]).slice(0, 45)) console.log(`  perfil ${(100 * n / total).toFixed(1)}% ${f.slice(0, 160)}`);
+  await pagina.close();
+}
+if (process.env.PERFIL) for (const a of arquivos.filter((a) => a.includes(process.env.PERFIL))) await perfil(a).catch((e) => console.log('perfil falhou:', String(e).slice(0, 500)));
 const resultados = new Map();
 const fila = [...arquivos];
 await Promise.all([1, 2, 3].map(async () => {
