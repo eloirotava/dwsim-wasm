@@ -31,10 +31,24 @@ async function abrir(nome, endereco, espera) {
   return p;
 }
 
+const foto = (p, nome) => p.screenshot({ path: join(fotos, nome + '.png'), timeout: 60000 });
+const estado = async (p, nome) => { console.log(nome, 'janelas:', JSON.stringify(await p.evaluate(() => janelasAbertas()))); await foto(p, nome); };
+
+// passos.  um que falhe não impede os outros
 await Promise.all([
-  abrir('inicio', '', 12000),
-  abrir('exemplo', '?abrir=' + encodeURIComponent(basename(exemplo)), 25000),
-]);
+  (async () => {
+    const p = await abrir('inicio', '', 5000);
+    await p.mouse.click(371, 230);            // cartão "New Simulation"
+    await p.waitForTimeout(8000);
+    await estado(p, 'nova');
+  })(),
+  (async () => {
+    const p = await abrir('exemplo', '?abrir=' + encodeURIComponent(basename(exemplo)), 20000);
+    await p.keyboard.press('F5');
+    await p.waitForTimeout(12000);
+    await estado(p, 'resolvido');
+  })(),
+].map((t) => t.catch((e) => { ruins++; console.log('passo falhou:', String(e).slice(0, 600)); })));
 await nav.close();
 servidor.close();
 process.exit(ruins ? 1 : 0);
