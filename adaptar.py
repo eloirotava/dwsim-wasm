@@ -413,4 +413,54 @@ trocar(U + "OptimizerWindow.axaml.cs", """        TbProgress.Text = "Running..."
             await Task.Delay(150);
         }
 """, 1)
+# --- números com ponto ou vírgula ------------------------------------------------------------------------
+# em português, "1.5" virava 15 (o ponto como separador de milhar), sem aviso; em outros campos era "1,5" que virava 15
+(raiz / "ui/DWSIM.UI.Shared.Avalonia/Numero.cs").write_text("""\
+using System.Globalization;
+
+namespace DWSIM.UI.Shared.Avalonia;
+
+/// <summary>Lê um número digitado com ponto ou com vírgula, qualquer que seja o idioma.</summary>
+public static class Numero
+{
+    public static bool Ler(string? texto, out double valor)
+    {
+        valor = 0;
+        if (string.IsNullOrWhiteSpace(texto)) return false;
+        var t = texto.Trim();
+        int ponto = t.LastIndexOf('.'), virgula = t.LastIndexOf(',');
+        if (ponto >= 0 && virgula >= 0) t = ponto > virgula ? t.Replace(",", "") : t.Replace(".", "");   // o último é o decimal
+        else if (t.IndexOf('.') != ponto) t = t.Replace(".", "");                                        // repetido só pode ser milhar
+        else if (t.IndexOf(',') != virgula) t = t.Replace(",", "");
+        return double.TryParse(t.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out valor);
+    }
+}
+""", encoding="utf-8")
+LER = "global::DWSIM.UI.Shared.Avalonia.Numero.Ler"
+ED = "ui/DWSIM.UI.Desktop.Editors.Avalonia/"
+trocar(U + "TrueCriticalPointWindow.axaml.cs", """        return double.TryParse(text, System.Globalization.NumberStyles.Any,
+                   System.Globalization.CultureInfo.CurrentCulture, out value)
+            || double.TryParse(text, System.Globalization.NumberStyles.Any,
+                   System.Globalization.CultureInfo.InvariantCulture, out value);""",
+       f"        return {LER}(text, out value);", 1)
+trocar(U + "CompoundFractionList.cs", """if (!double.TryParse(text, NumberStyles.Any, CultureInfo.CurrentCulture, out var pct) &&
+                    !double.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out pct))""",
+       f"if (!{LER}(text, out var pct))", 1)
+trocar("ui/DWSIM.UI.Shared.Avalonia/AvaloniaEditorExtensions.cs", "double.TryParse(tb.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out var",
+       f"{LER}(tb.Text, out var", 2)
+trocar(ED + "AvaloniaTabBuilders.cs", """double.TryParse(tb.Text, System.Globalization.NumberStyles.Any,
+                                System.Globalization.CultureInfo.InvariantCulture, out var nv)""", f"{LER}(tb.Text, out var nv)", 1)
+trocar(ED + "UnitOperations/AttachedUtilitiesEditor.cs", """double.TryParse(text, NumberStyles.Any, CultureInfo.CurrentCulture, out var d) ||
+                    double.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out d))""", f"{LER}(text, out var d))", 1)
+trocar(ED + "UnitOperations/GeneralAvalonia.cs", "double.TryParse(tb.Text, NumberStyles.Any, CultureInfo.CurrentCulture, out var v)",
+       f"{LER}(tb.Text, out var v)", 1)
+# o menu mostra Ctrl+S, mas o atalho não estava ligado a nada
+trocar(FV, """            else if (e.Key == Key.N && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+            {""", """            else if (e.Key == Key.S && command)
+            {
+                e.Handled = true;
+                MenuSave.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            }
+            else if (e.Key == Key.N && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+            {""", 1)
 print("adaptado")

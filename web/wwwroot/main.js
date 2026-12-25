@@ -32,6 +32,11 @@ try {
   const seguro = (f) => { try { return window.pronto && f(); } catch (e) { console.error(String(e)); } };
   addEventListener('beforeunload', (e) => { if (seguro(Guarda.PorSalvar)) { e.preventDefault(); e.returnValue = ''; } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) seguro(Guarda.CopiarAgora); });
+  // teclas do DWSIM que o navegador também usa: F5 recarregaria a página em vez de calcular
+  addEventListener('keydown', (e) => {
+    const ctrl = e.ctrlKey || e.metaKey, tecla = e.key.toLowerCase();
+    if (!ctrl && ['f1', 'f5', 'f6', 'f8'].includes(tecla) || ctrl && ['s', 'o'].includes(tecla)) e.preventDefault();
+  }, true);
   // soltar um arquivo de simulação na página abre
   addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); }, true);
   addEventListener('drop', async (e) => {

@@ -213,10 +213,17 @@ const tarefas = {
     await p.keyboard.press('Control+Shift+S');
     await p.waitForTimeout(6000);
     await estado(p, 'gravar-salvo');
+    const tamanho = () => p.evaluate(async () => { for await (const h of (await navigator.storage.getDirectory()).values()) return (await h.getFile()).size; });
+    const antes = await tamanho();
     await arrastar(p, [1238, 405], [1000, 600]);
     await p.keyboard.press('Control+S');
     await p.waitForTimeout(6000);
     await estado(p, 'gravar-de-novo');
+    if (await tamanho() <= antes) { ruins++; console.log('gravar: Ctrl+S FALHOU, o arquivo não mudou'); }
+    // F5 tem de ser do DWSIM, não do navegador
+    await p.evaluate(() => addEventListener('keydown', (e) => { if (e.key === 'F5') window.f5 = e.defaultPrevented; }));
+    await p.keyboard.press('F5');
+    if (!await p.evaluate(() => window.f5)) { ruins++; console.log('gravar: F5 FALHOU, iria recarregar a página'); }
     console.log('gravar:', JSON.stringify(await p.evaluate(async () => { const r = []; for await (const [n, h] of (await navigator.storage.getDirectory()).entries()) r.push([n, (await h.getFile()).size]); return r; })));
   },
   // PSV: resolve o caso e dimensiona o orifício; a conta é conferida à mão com os números da foto
@@ -226,6 +233,7 @@ const tarefas = {
     await p.waitForTimeout(5000);
     await menu(p, UTILIDADES, 10);
     await p.waitForTimeout(1500);
+    await p.mouse.click(930, 399, { clickCount: 3 }); await p.keyboard.press('Control+A'); await p.keyboard.type('0.975');
     await p.mouse.click(700, 739);
     await p.waitForTimeout(2500);
     await estado(p, 'psv-janela');
