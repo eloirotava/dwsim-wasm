@@ -17,10 +17,14 @@ static class Casos
         Guardar(Hidrato(), Path.Combine(pasta, "HidratoEmLinhaDeGas.dwxmz"));
     }
 
-    // a porta de energia muda de equipamento para equipamento; o DWSIM sabe achar
+    // o resfriador entrega calor; compressor e aquecedor recebem, na segunda entrada
     static T Energia<TObj, T>(this UnitOpBuilder<TObj, T> b, EnergyStreamBuilder q)
         where TObj : class, DWSIM.Interfaces.ISimulationObject where T : UnitOpBuilder<TObj, T>
-    { b.Object.ConnectEnergyStream(q.Object); return (T)b; }
+    {
+        if (b.Object is DWSIM.UnitOperations.UnitOperations.Cooler) b.Object.ConnectProductEnergyStream(q.Object, 0);
+        else b.Object.ConnectFeedEnergyStream(q.Object, 1);
+        return (T)b;
+    }
 
     static void Guardar(Flowsheet f, string arquivo)
     {
