@@ -215,6 +215,25 @@ const tarefas = {
     await estado(p, 'gravar-salvo');
     console.log('gravar:', JSON.stringify(await p.evaluate(async () => { const r = []; for await (const [n, h] of (await navigator.storage.getDirectory()).entries()) r.push([n, (await h.getFile()).size]); return r; })));
   },
+  // PSV: resolve o caso e dimensiona o orifício; a conta é conferida à mão com os números da foto
+  async psv() {
+    const p = await abrir('psv', '?abrir=ValvulaDeAlivio.dwxmz', 8000);
+    await p.mouse.click(336, 84);
+    await p.waitForTimeout(5000);
+    await menu(p, UTILIDADES, 10);
+    await p.waitForTimeout(1500);
+    await estado(p, 'psv-janela');
+  },
+  async otimizador() {
+    const p = await abrir('otimizador', '?abrir=SeparacaoEmEstagios.dwxmz', 8000);
+    await p.mouse.click(336, 84);
+    await p.waitForTimeout(25000);
+    await estado(p, 'otimizador-caso');
+    await menu(p, ANALISE, 2);
+    await p.locator('.titulo button').first().click();
+    await p.waitForTimeout(1500);
+    await estado(p, 'otimizador-janela');
+  },
   // as contas de verdade nas janelas de utilitários e de análise
   async contas() {
     const p = await abrir('contas', '?abrir=' + basename(exemplo), 8000);

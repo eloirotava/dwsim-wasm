@@ -26,10 +26,10 @@ static partial class Motor
 {
     // --- na página ---------------------------------------------------------------------------------------------
     [JSImport("motorLigar", "janelas")] static partial void Ligar();
-    [JSImport("motorExiste", "janelas")] static partial bool Existe();
+    [JSImport("motorExiste", "janelas")] internal static partial bool Existe();
     [JSImport("motorCalcular", "janelas")]
     [return: JSMarshalAs<JSType.Promise<JSType.String>>]
-    static partial Task<string> Calcular(byte[] xml, string pedido);
+    internal static partial Task<string> Calcular(byte[] xml, string pedido);
     [JSImport("motorParar", "janelas")] static partial void Parar();
 
     const int Pequeno = 8;          // até aqui, sem saber o tempo, resolve na própria página
