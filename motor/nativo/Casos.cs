@@ -17,6 +17,11 @@ static class Casos
         Guardar(Hidrato(), Path.Combine(pasta, "HidratoEmLinhaDeGas.dwxmz"));
     }
 
+    // a porta de energia muda de equipamento para equipamento; o DWSIM sabe achar
+    static T Energia<TObj, T>(this UnitOpBuilder<TObj, T> b, EnergyStreamBuilder q)
+        where TObj : class, DWSIM.Interfaces.ISimulationObject where T : UnitOpBuilder<TObj, T>
+    { b.Object.ConnectEnergyStream(q.Object); return (T)b; }
+
     static void Guardar(Flowsheet f, string arquivo)
     {
         f.Solve();
@@ -44,7 +49,7 @@ static class Casos
         var o1b = M("Óleo 1b", 330, 300);
         f.AddValve("LV-01").WithOutletPressure(15.0.Bar()).ConnectFeed(o1).ConnectProduct(o1b).PositionAt(270, 300);
         var o1c = M("Óleo aquecido", 460, 300);
-        f.AddHeater("P-01").WithOutletTemperature(353.15.Kelvin()).ConnectFeed(o1b).ConnectProduct(o1c).ConnectEnergyFeed(Q("Calor", 390, 370)).PositionAt(400, 300);
+        f.AddHeater("P-01").WithOutletTemperature(353.15.Kelvin()).ConnectFeed(o1b).ConnectProduct(o1c).Energia(Q("Calor", 390, 370)).PositionAt(400, 300);
 
         var g2 = M("Gás MP", 620, 230); var o2 = M("Óleo 2", 620, 300); var a2 = M("Água 2", 620, 380);
         f.AddSeparator("V-02").ConnectFeed(o1c).ConnectProduct(g2, 0).ConnectProduct(o2, 1).ConnectProduct(a2, 2).PositionAt(540, 285);
@@ -55,15 +60,15 @@ static class Casos
 
         // recompressão: 2 -> 15 bar, junta com o gás de média, 15 -> 60 bar, junta com o de alta
         var c1 = M("BP comprimido", 910, 130); var c1f = M("BP resfriado", 780, 130);
-        f.AddCompressor("C-01").WithOutletPressure(15.0.Bar()).WithAdiabaticEfficiencyPercent(75).ConnectFeed(g3).ConnectProduct(c1).ConnectEnergyFeed(Q("W C-01", 1010, 230)).PositionAt(980, 170);
-        f.AddCooler("P-02").WithOutletTemperature(313.15.Kelvin()).ConnectFeed(c1).ConnectProduct(c1f).ConnectEnergyProduct(Q("Q P-02", 850, 70)).PositionAt(845, 130);
+        f.AddCompressor("C-01").WithOutletPressure(15.0.Bar()).WithAdiabaticEfficiencyPercent(75).ConnectFeed(g3).ConnectProduct(c1).Energia(Q("W C-01", 1010, 230)).PositionAt(980, 170);
+        f.AddCooler("P-02").WithOutletTemperature(313.15.Kelvin()).ConnectFeed(c1).ConnectProduct(c1f).Energia(Q("Q P-02", 850, 70)).PositionAt(845, 130);
         var mp = M("MP reunido", 650, 130);
         f.AddMixer("M-01").ConnectFeed(c1f, 0).ConnectFeed(g2, 1).ConnectProduct(mp).PositionAt(710, 130);
         var mpg = M("MP gás", 520, 100); var cond1 = M("Condensado MP", 520, 180);
         f.AddSeparator("V-04").ConnectFeed(mp).ConnectProduct(mpg, 0).ConnectProduct(cond1, 1).PositionAt(580, 115);
         var c2 = M("MP comprimido", 390, 100); var c2f = M("MP resfriado", 260, 100);
-        f.AddCompressor("C-02").WithOutletPressure(60.0.Bar()).WithAdiabaticEfficiencyPercent(75).ConnectFeed(mpg).ConnectProduct(c2).ConnectEnergyFeed(Q("W C-02", 450, 170)).PositionAt(450, 100);
-        f.AddCooler("P-03").WithOutletTemperature(313.15.Kelvin()).ConnectFeed(c2).ConnectProduct(c2f).ConnectEnergyProduct(Q("Q P-03", 320, 40)).PositionAt(325, 100);
+        f.AddCompressor("C-02").WithOutletPressure(60.0.Bar()).WithAdiabaticEfficiencyPercent(75).ConnectFeed(mpg).ConnectProduct(c2).Energia(Q("W C-02", 450, 170)).PositionAt(450, 100);
+        f.AddCooler("P-03").WithOutletTemperature(313.15.Kelvin()).ConnectFeed(c2).ConnectProduct(c2f).Energia(Q("Q P-03", 320, 40)).PositionAt(325, 100);
         var total = M("Gás total", 130, 100);
         f.AddMixer("M-02").ConnectFeed(c2f, 0).ConnectFeed(g1, 1).ConnectProduct(total).PositionAt(195, 100);
         var exp = M("Gás exportação", 20, 50); var cond2 = M("Condensado AP", 20, 160);
@@ -93,7 +98,7 @@ static class Casos
             .WithComposition(c => c.Mole("Methane", 0.94).Mole("Ethane", 0.03).Mole("Propane", 0.01).Mole("Water", 0.02)).PositionAt(60, 120);
         var chega = f.AddMaterialStream("Chegada").PositionAt(320, 120);
         f.AddCooler("Linha submarina").WithOutletTemperature(277.15.Kelvin()).WithPressureDrop(20.0.Bar()).ConnectFeed(poco).ConnectProduct(chega)
-            .ConnectEnergyProduct(f.AddEnergyStream("Calor para o mar").PositionAt(190, 40)).PositionAt(190, 120);
+            .Energia(f.AddEnergyStream("Calor para o mar").PositionAt(190, 40)).PositionAt(190, 120);
         f.AddMarkdownText("Roteiro", "**Para fazer**\n\n1. Resolva (F5): quanto de água condensa até a chegada?\n2. *Utilitários*, *Hidratos de Gás Natural*, corrente Chegada, modelo **Chen-Guo**. Os outros modelos erram muito a pressão de formação.\n3. Quantos graus a linha está dentro da região de hidrato?\n4. Em que pressão a linha parada a 4 °C sai do risco?", 60, 220, 420);
         return f;
     }
