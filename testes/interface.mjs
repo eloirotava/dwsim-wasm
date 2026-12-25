@@ -222,7 +222,12 @@ const tarefas = {
     await p.waitForTimeout(5000);
     await menu(p, UTILIDADES, 10);
     await p.waitForTimeout(1500);
+    await p.mouse.click(700, 739);
+    await p.waitForTimeout(2500);
     await estado(p, 'psv-janela');
+    await p.mouse.move(700, 600); await p.mouse.wheel(0, 3000);
+    await p.waitForTimeout(800);
+    await estado(p, 'psv-resultado');
   },
   async otimizador() {
     const p = await abrir('otimizador', '?abrir=SeparacaoEmEstagios.dwxmz', 8000);
@@ -233,6 +238,9 @@ const tarefas = {
     await p.locator('.titulo button').first().click();
     await p.waitForTimeout(1500);
     await estado(p, 'otimizador-janela');
+    await p.mouse.click(166, 798);
+    await p.waitForTimeout(150000);
+    await estado(p, 'otimizador-pronto');
   },
   // as contas de verdade nas janelas de utilitários e de análise
   async contas() {

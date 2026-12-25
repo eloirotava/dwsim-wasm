@@ -404,4 +404,13 @@ trocar(U + "SensitivityAnalysisWindow.axaml.cs", """                if (_abort) 
                 if (_abort) break;
 
                 double siValue""", 1)
+# o otimizador resolve o fluxograma dezenas de vezes sem devolver a página: avisa antes
+trocar(U + "OptimizerWindow.axaml.cs", """        TbProgress.Text = "Running...";
+""", """        TbProgress.Text = "Running...";
+        if (OperatingSystem.IsBrowser())
+        {
+            TbProgress.Text = "Otimizando: a página fica parada até terminar.";
+            await Task.Delay(150);
+        }
+""", 1)
 print("adaptado")

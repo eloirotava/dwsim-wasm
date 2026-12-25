@@ -15,6 +15,7 @@ static class Casos
         Guardar(Estagios, Path.Combine(pasta, "SeparacaoEmEstagios.dwxmz"));
         Guardar(Psv, Path.Combine(pasta, "ValvulaDeAlivio.dwxmz"));
         Guardar(Hidrato, Path.Combine(pasta, "HidratoEmLinhaDeGas.dwxmz"));
+        Varrer();
     }
 
     // o resfriador entrega calor; compressor e aquecedor recebem, na segunda entrada
@@ -64,24 +65,55 @@ static class Casos
         var g3 = M("Gás BP", 910, 230); var o3 = M("Óleo tratado", 910, 320); var a3 = M("Água 3", 910, 380);
         f.AddSeparator("V-03").ConnectFeed(o2b).ConnectProduct(g3, 0).ConnectProduct(o3, 1).ConnectProduct(a3, 2).PositionAt(830, 285);
 
+        MaterialStreamBuilder ME(string t, int x, int y) => M(t, x, y).FlipHorizontal();
+
         // recompressão: 2 -> 15 bar, junta com o gás de média, 15 -> 60 bar, junta com o de alta
-        var c1 = M("BP comprimido", 910, 130); var c1f = M("BP resfriado", 780, 130);
-        f.AddCompressor("C-01").WithOutletPressure(15.0.Bar()).WithAdiabaticEfficiencyPercent(75).ConnectFeed(g3).ConnectProduct(c1).Energia(Q("W C-01", 1010, 230)).PositionAt(980, 170);
-        f.AddCooler("P-02").WithOutletTemperature(313.15.Kelvin()).ConnectFeed(c1).ConnectProduct(c1f).Energia(Q("Q P-02", 850, 70)).PositionAt(845, 130);
-        var mp = M("MP reunido", 650, 130);
-        f.AddMixer("M-01").ConnectFeed(c1f, 0).ConnectFeed(g2, 1).ConnectProduct(mp).PositionAt(710, 130);
-        var mpg = M("MP gás", 520, 100); var cond1 = M("Condensado MP", 520, 180);
-        f.AddSeparator("V-04").ConnectFeed(mp).ConnectProduct(mpg, 0).ConnectProduct(cond1, 1).ConnectProduct(M("Água MP", 590, 200), 2).PositionAt(580, 115);
-        var c2 = M("MP comprimido", 390, 100); var c2f = M("MP resfriado", 260, 100);
-        f.AddCompressor("C-02").WithOutletPressure(60.0.Bar()).WithAdiabaticEfficiencyPercent(75).ConnectFeed(mpg).ConnectProduct(c2).Energia(Q("W C-02", 450, 170)).PositionAt(450, 100);
-        f.AddCooler("P-03").WithOutletTemperature(313.15.Kelvin()).ConnectFeed(c2).ConnectProduct(c2f).Energia(Q("Q P-03", 320, 40)).PositionAt(325, 100);
-        var total = M("Gás total", 130, 100);
-        f.AddMixer("M-02").ConnectFeed(c2f, 0).ConnectFeed(g1, 1).ConnectProduct(total).PositionAt(195, 100);
-        var exp = M("Gás exportação", 20, 50); var cond2 = M("Condensado AP", 20, 160);
-        f.AddSeparator("V-05").ConnectFeed(total).ConnectProduct(exp, 0).ConnectProduct(cond2, 1).ConnectProduct(M("Água AP", 90, 180), 2).PositionAt(70, 100);
-        f.AddMasterTable("Produtos", 20, 470).Including("Poço", "Óleo tratado", "Gás exportação", "Água 1").WithHeader("Produtos");
-        f.AddMarkdownText("Roteiro", "**Para fazer**\n\n1. Mude a pressão do 2º estágio (LV-01 e C-01) entre 6 e 30 bar e anote óleo tratado, gás e potência total.\n2. Repita com o óleo a 60 °C e a 90 °C (P-01).\n3. Existe uma pressão que dá mais óleo? Quanto custa em compressão?", 480, 470, 460);
+        var c1 = ME("BP comprimido", 910, 130); var c1f = ME("BP resfriado", 780, 130);
+        f.AddCompressor("C-01").WithOutletPressure(15.0.Bar()).WithAdiabaticEfficiencyPercent(75).ConnectFeed(g3).ConnectProduct(c1).Energia(Q("W C-01", 1010, 230)).FlipHorizontal().PositionAt(980, 170);
+        f.AddCooler("P-02").WithOutletTemperature(313.15.Kelvin()).ConnectFeed(c1).ConnectProduct(c1f).Energia(Q("Q P-02", 850, 70)).FlipHorizontal().PositionAt(845, 130);
+        var mp = ME("MP reunido", 650, 130);
+        f.AddMixer("M-01").ConnectFeed(c1f, 0).ConnectFeed(g2, 1).ConnectProduct(mp).FlipHorizontal().PositionAt(710, 130);
+        var mpg = ME("MP gás", 520, 100); var cond1 = M("Condensado MP", 520, 180);
+        f.AddSeparator("V-04").ConnectFeed(mp).ConnectProduct(mpg, 0).ConnectProduct(cond1, 1).ConnectProduct(M("Água MP", 590, 200), 2).FlipHorizontal().PositionAt(580, 115);
+        var c2 = ME("MP comprimido", 390, 100); var c2f = ME("MP resfriado", 260, 100);
+        f.AddCompressor("C-02").WithOutletPressure(60.0.Bar()).WithAdiabaticEfficiencyPercent(75).ConnectFeed(mpg).ConnectProduct(c2).Energia(Q("W C-02", 450, 170)).FlipHorizontal().PositionAt(450, 100);
+        f.AddCooler("P-03").WithOutletTemperature(313.15.Kelvin()).ConnectFeed(c2).ConnectProduct(c2f).Energia(Q("Q P-03", 320, 40)).FlipHorizontal().PositionAt(325, 100);
+        var total = ME("Gás total", 130, 100);
+        f.AddMixer("M-02").ConnectFeed(c2f, 0).ConnectFeed(g1, 1).ConnectProduct(total).FlipHorizontal().PositionAt(195, 100);
+        var exp = ME("Gás exportação", 20, 50); var cond2 = M("Condensado AP", 20, 160);
+        f.AddSeparator("V-05").ConnectFeed(total).ConnectProduct(exp, 0).ConnectProduct(cond2, 1).ConnectProduct(M("Água AP", 90, 180), 2).FlipHorizontal().PositionAt(70, 100);
+        f.AddMasterTable("Produtos", 20, 470).Including("Poço", "Óleo tratado", "Gás exportação", "Água 1").WithProperties("PROP_MS_0", "PROP_MS_1", "PROP_MS_2").WithHeader("Produtos");
+        Otimizacao(f);
+        f.AddMarkdownText("Roteiro", "**Para fazer**\n\n1. Mude a pressão do 2º estágio (LV-01 e C-01) entre 6 e 30 bar e anote óleo tratado, gás e potência total.\n2. Repita com o óleo a 60 °C e a 90 °C (P-01).\n3. Existe uma pressão que dá mais óleo? Quanto custa em compressão?\n4. Confira em *Análise*, *Otimizador*: o caso já está montado.", 480, 470, 460);
         return f;
+    }
+
+    // deixa montada a busca da pressão do 2º estágio que dá mais óleo
+    static void Otimizacao(Flowsheet f)
+    {
+        DWSIM.SharedClasses.Flowsheet.Optimization.OPTVariable V(string nome, string tag, string prop, string un, DWSIM.SharedClasses.Flowsheet.Optimization.OPTVariableType tipo) =>
+            new() { id = Guid.NewGuid().ToString(), name = nome, objectTAG = tag, objectID = f.Inner.SimulationObjects.Values.First(o => o.GraphicObject.Tag == tag).Name, propID = prop, unit = un, type = tipo };
+        var p = V("P2", "LV-01", "PROP_VA_2", "bar", DWSIM.SharedClasses.Flowsheet.Optimization.OPTVariableType.Independent);
+        p.initialvalue = p.currentvalue = 15; p.lowerlimit = 6; p.upperlimit = 40;
+        var o = V("Oleo", "Óleo tratado", "PROP_MS_2", "kg/s", DWSIM.SharedClasses.Flowsheet.Optimization.OPTVariableType.Dependent);
+        var c = new DWSIM.SharedClasses.Flowsheet.Optimization.OptimizationCase
+        {
+            name = "Mais óleo", description = "Pressão do 2º estágio", type = DWSIM.SharedClasses.Flowsheet.Optimization.OPTType.Maximization,
+            solvm = DWSIM.SharedClasses.Flowsheet.Optimization.OptimizationCase.SolvingMethod.DN_NELDERMEAD_SIMPLEX_B, maxits = 30, tolerance = 0.001
+        };
+        c.variables.Add(p.id, p); c.variables.Add(o.id, o);
+        ((DWSIM.FlowsheetBase.FlowsheetBase)f.Inner).OptimizationCollection.Add(c);
+    }
+
+    // a mesma busca, por varredura, para conferir o otimizador
+    static void Varrer()
+    {
+        var f = Estagios();
+        var v = (DWSIM.UnitOperations.UnitOperations.Valve)f.Inner.SimulationObjects.Values.First(o => o.GraphicObject.Tag == "LV-01");
+        var oleo = (MaterialStream)f.Inner.SimulationObjects.Values.First(o => o.GraphicObject.Tag == "Óleo tratado");
+        foreach (var bar in new[] { 6, 8, 10, 11, 12, 13, 14, 15, 17, 20, 25, 30, 40 })
+            try { v.OutletPressure = bar * 1e5; f.Solve(); Console.WriteLine(FormattableString.Invariant($"  P2 {bar} bar, óleo {oleo.GetMassFlow():F4} kg/s")); }
+            catch (Exception e) { Console.WriteLine($"  P2 {bar} bar, {e.Message}"); }
     }
 
     static Flowsheet Psv()
