@@ -106,7 +106,7 @@ static partial class Motor
         var parar = new Button { Content = "Parar", MinWidth = 90, HorizontalAlignment = HorizontalAlignment.Right, IsCancel = true };
         parar.Click += (_, _) => { parar.IsEnabled = false; andamento.Text = "Parando…"; Parar(); };
         var pe = new DockPanel();
-        DockPanel.SetDock(parar, Dock.Right);
+        DockPanel.SetDock(parar, Avalonia.Controls.Dock.Right);
         pe.Children.Add(parar); pe.Children.Add(segundos);
         relogio = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         relogio.Tick += (_, _) => segundos.Text = $"{tempo.Elapsed.TotalSeconds:F0} s";
