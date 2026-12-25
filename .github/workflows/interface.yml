@@ -1,11 +1,13 @@
 name: interface
 on:
   push:
-    paths: [adaptar.py, aot.targets, upstream.txt, global.json, 'web/**', '.github/actions/**', '.github/workflows/interface.yml']
+    paths: [adaptar.py, aot.targets, upstream.txt, global.json, 'web/**', 'comum/**', '.github/actions/**', '.github/workflows/interface.yml']
   workflow_dispatch:
     inputs:
       usar:
         description: só testar, com o site deste build (número do run)
+      sem_aot:
+        description: compilar depressa, sem AOT (só para testar telas)
       tarefas:
         description: só estas tarefas do teste, separadas por vírgula
 concurrency:
@@ -25,13 +27,17 @@ jobs:
       - run: dotnet workload install wasm-tools
       - name: Compilar
         run: |
-          dotnet publish web -c Release -p:DwsimMobile=true -clp:ErrorsOnly
+          dotnet publish web -c Release -p:DwsimMobile=true ${{ inputs.sem_aot && '-p:RunAOTCompilation=false' || '' }} -clp:ErrorsOnly
           cd web/bin/Release/net10.0/publish/wwwroot
+          # pasta com o número do build: o servidor pode mandar guardar para sempre
+          mv _framework f-${{ github.run_id }}
+          sed -i 's#\./_framework/#./f-${{ github.run_id }}/#' main.js motor.js
+          grep -n 'f-${{ github.run_id }}' main.js motor.js
           ls; du -sh .; du -a . | sort -rn | head -30
       - name: Comprimir
         run: |
           cd web/bin/Release/net10.0/publish/wwwroot
-          find . -type f -size +2k ! -name '*.png' ! -name '*.br' -print0 | xargs -0 -P4 -n4 brotli -q 9 -k -f
+          find . -type f -size +2k ! -name '*.png' ! -name '*.br' -print0 | xargs -0 -P4 -n4 brotli -q ${{ inputs.sem_aot && 5 || 11 }} -w 24 -k -f
           echo "sem compressão: $(find . -type f ! -name '*.br' -printf '%s\n' | awk '{s+=$1}END{print s/1e6}') MB; brotli: $(find . -name '*.br' -printf '%s\n' | awk '{s+=$1}END{print s/1e6}') MB"
           find . -name '*.br' -printf '%s %f\n' | sort -rn | head -12
       - uses: actions/upload-artifact@v4
@@ -50,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tarefas: ${{ fromJSON(inputs.tarefas && format('["{0}"]', inputs.tarefas) || '["nivel,zero,dinamica,python","utilidades1,utilidades2,analise,relatorio,contas,pdf,sensibilidade","navegadores,nova,exemplos,desenho,planilha,temporeal,densa"]') }}
+        tarefas: ${{ fromJSON(inputs.tarefas && format('["{0}"]', inputs.tarefas) || '["nivel,zero,dinamica,python","fora,recuperar,gravar","utilidades1,utilidades2,analise,relatorio,contas,pdf,sensibilidade","navegadores,nova,exemplos,desenho,planilha,temporeal,densa"]') }}
     steps:
       - uses: actions/checkout@v4
       - run: |

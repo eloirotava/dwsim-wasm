@@ -15,15 +15,7 @@ AppDomain.CurrentDomain.UnhandledException += (_, e) => Console.Error.WriteLine(
 TaskScheduler.UnobservedTaskException += (_, e) => Console.Error.WriteLine("tarefa: " + e.Exception);
 System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
 
-var eu = Assembly.GetExecutingAssembly();
-foreach (var nome in eu.GetManifestResourceNames().Where(n => n.StartsWith("locales/") || n.StartsWith("samples/")))
-{
-    var destino = System.IO.Path.Combine(AppContext.BaseDirectory, nome);
-    System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(destino));
-    using var de = eu.GetManifestResourceStream(nome);
-    using var para = System.IO.File.Create(destino);
-    de.CopyTo(para);
-}
+Textos.Extrair("locales/", "samples/");
 
 await JSHost.ImportAsync("janelas", "../janelas.js");
 
@@ -46,9 +38,11 @@ var preparar = typeof(BrowserAppBuilder).GetMethod("PreSetupBrowser", BindingFla
 construtor = await (Task<AppBuilder>)preparar.Invoke(null, new object[] { construtor, opcoes });
 construtor.AfterPlatformServicesSetup(_ => Janelas.Registrar(opcoes));
 
+Guarda.Comecar();
 construtor.SetupWithClassicDesktopLifetime(args);
 var vida = (IClassicDesktopStyleApplicationLifetime)Application.Current.ApplicationLifetime;
 vida.MainWindow.Show();
 Janelas.Pronto();
 Arquivos.Comecar();
+Motor.Comecar();
 Console.WriteLine($"dwsim-wasm: janela principal aberta, idioma {DWSIM.GlobalSettings.Settings.UILanguage}, catálogos: {string.Join(" ", DWSIM.Localization.L10n.AvailableLanguages())}");

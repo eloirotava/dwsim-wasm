@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)Motor.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../comum/*.cs" />
     <ProjectReference Include="$(D)engine/DWSIM.Automation/DWSIM.Automation.csproj" />
     <ProjectReference Include="$(D)engine/DWSIM.Automation.DynamicRunner/DWSIM.Automation.DynamicRunner.csproj" />
     <Reference Include="CapeOpen"><HintPath>$(D)lib/CapeOpen.dll</HintPath></Reference>

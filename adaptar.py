@@ -328,4 +328,80 @@ trocar("ui/DWSIM.UI.Desktop.Avalonia/MainWindow.axaml.cs", "        InitializeCo
 """, 1)
 trocar("ui/DWSIM.UI.Desktop.Avalonia/FlowsheetView.axaml.cs", "Canvas.Bounds.Width * GlobalSettings.Settings.DpiScale", "Canvas.Bounds.Width * Canvas.DpiScale", 3)
 trocar("ui/DWSIM.UI.Desktop.Avalonia/FlowsheetView.axaml.cs", "Canvas.Bounds.Height * GlobalSettings.Settings.DpiScale", "Canvas.Bounds.Height * Canvas.DpiScale", 3)
+
+# --- calcular fora da página, guardar o trabalho (web/) ---------------------
+FB = E + "DWSIM.FlowsheetBase/FlowsheetBase.vb"
+trocar(FB, "    Public Sub RequestCalculation(Optional sender As", """    Public Shared CalcularFora As Func(Of FlowsheetBase, ISimulationObject, Task(Of List(Of Exception)))
+
+    Public Sub RequestCalculation(Optional sender As""", 1)
+trocar(FB, """        If Not sender Is Nothing Then
+
+            'Call function to calculate flowsheet""", """        If Not sender Is Nothing Then
+
+            If CalcularFora IsNot Nothing AndAlso CalcularFora(Me, sender) IsNot Nothing Then Return
+
+            'Call function to calculate flowsheet""", 1)
+trocar(FB, """        If Not Wait Then
+            Task.Factory""", """        If Not Wait Then
+            If CalcularFora IsNot Nothing AndAlso CalcularFora(Me, Nothing) IsNot Nothing Then Return
+            Task.Factory""", 1)
+(raiz / U / "Navegador.cs").write_text("""\
+using System;
+using System.Collections.Generic;
+
+namespace DWSIM.UI.Desktop.Avalonia;
+
+/// <summary>O que a página precisa saber da interface, e o contrário. Fora do navegador fica tudo vazio.</summary>
+public static class Navegador
+{
+    /// <summary>Fluxogramas abertos em abas.</summary>
+    public static readonly List<FlowsheetView> Abertos = new();
+    /// <summary>Se o fluxograma mudou desde a última vez que foi salvo ou copiado.</summary>
+    public static Func<DWSIM.FlowsheetBase.FlowsheetBase, bool>? Mudou;
+    /// <summary>Chamado depois que uma cópia de segurança foi gravada.</summary>
+    public static Action<DWSIM.FlowsheetBase.FlowsheetBase>? Copiado;
+    /// <summary>Tira a cópia da pasta de segurança e devolve o caminho com que ela deve ser aberta.</summary>
+    public static Func<string, string>? Recuperado;
+}
+""", encoding="utf-8")
+FV = U + "FlowsheetView.axaml.cs"
+trocar(FV, """                errors = await Task.Run(() => _flowsheet.RequestCalculationAndWait());
+            else
+                errors = await Task.Run(() => _flowsheet.RequestCalculationAndWait());""",
+       """                errors = await Task.Run(() => _flowsheet.RequestCalculationAndWait());
+            else
+                errors = await (DWSIM.FlowsheetBase.FlowsheetBase.CalcularFora?.Invoke(_flowsheet, null)
+                                ?? Task.Run(() => _flowsheet.RequestCalculationAndWait()));""", 1)
+trocar(FV, """Running calculation order. This may take a while for large flowsheets."));
+        dlg.Show(HostWindow);""", """Running calculation order. This may take a while for large flowsheets."));
+        if (!OperatingSystem.IsBrowser()) dlg.Show(HostWindow);""", 1)
+trocar(FV, """        var interval = DWSIM.GlobalSettings.Settings.BackupInterval;
+        if (interval <= 0) interval = 5;
+""", """        var interval = DWSIM.GlobalSettings.Settings.BackupInterval;
+        if (interval <= 0) interval = 5;
+        Navegador.Abertos.Add(this);
+        if (OperatingSystem.IsBrowser()) interval = 1;
+""", 1)
+trocar(FV, "        _backupTimer?.Stop();\n", "        Navegador.Abertos.Remove(this);\n        _backupTimer?.Stop();\n", 1)
+trocar(FV, """    private void SaveBackupCopy()
+    {
+        if (_flowsheet == null) return;
+""", """    public DWSIM.FlowsheetBase.FlowsheetBase? Fluxograma => _flowsheet;
+
+    public void SaveBackupCopy()
+    {
+        if (_flowsheet == null) return;
+        if (Navegador.Mudou != null && !Navegador.Mudou(_flowsheet)) return;
+""", 1)
+trocar(FV, """            System.Diagnostics.Debug.WriteLine($"[Backup] Saved {path}");""",
+       """            Navegador.Copiado?.Invoke(_flowsheet);""", 1)
+trocar(U + "BackupRecoveryWindow.cs", "try { _onRecover(path); } catch { }",
+       "try { _onRecover(Navegador.Recuperado?.Invoke(path) ?? path); } catch { }", 1)
+# entre um ponto e outro da análise de sensibilidade a página respira: a tabela cresce e o Abortar responde
+trocar(U + "SensitivityAnalysisWindow.axaml.cs", """                if (_abort) break;
+
+                double siValue""", """                if (OperatingSystem.IsBrowser()) await Task.Delay(15);
+                if (_abort) break;
+
+                double siValue""", 1)
 print("adaptado")

@@ -13,7 +13,7 @@ namespace DwsimWasm;
 
 sealed class Arquivos : IStorageProvider
 {
-    const string Pasta = "/arquivos";
+    public const string Pasta = "/arquivos";
     static readonly Dictionary<string, (DateTime Hora, long Tamanho, bool Mudou)> Vigiados = new();
     static DispatcherTimer _relogio;
 
@@ -40,7 +40,7 @@ sealed class Arquivos : IStorageProvider
         return i.Exists ? (i.LastWriteTimeUtc, i.Length, mudou) : (default, -1, mudou);
     }
 
-    static void Vigiar(string caminho)
+    public static void Vigiar(string caminho)
     {
         Vigiados[caminho] = Ler(caminho, false);
     }
@@ -48,7 +48,7 @@ sealed class Arquivos : IStorageProvider
     public static void Comecar()
     {
         _relogio = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _relogio.Tick += (_, _) => Conferir();
+        _relogio.Tick += (_, _) => { Conferir(); try { Guarda.Conferir(); } catch (Exception e) { Console.Error.WriteLine("guardar: " + e); } };
         _relogio.Start();
     }
 
@@ -64,6 +64,7 @@ sealed class Arquivos : IStorageProvider
             {
                 Vigiados[caminho] = (antes.Hora, antes.Tamanho, false);
                 Js.Baixar(Path.GetFileName(caminho), File.ReadAllBytes(caminho));
+                Guarda.Entregue(caminho);
             }
         }
     }
@@ -74,6 +75,9 @@ sealed class Arquivos : IStorageProvider
 
     public async Task<IReadOnlyList<IStorageFile>> OpenFilePickerAsync(FilePickerOpenOptions options)
     {
+        // quando o navegador deixa, o arquivo do computador fica ligado ao da página: salvar grava nele
+        var caminhos = await Js.EscolherAbrir(options.AllowMultiple);
+        if (caminhos != null) return caminhos.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(NoDisco).ToList();
         // o navegador só entende filtros no formato dele; mostra todos os arquivos
         var escolhidos = await _navegador.OpenFilePickerAsync(new FilePickerOpenOptions
         {
@@ -95,7 +99,7 @@ sealed class Arquivos : IStorageProvider
         return r;
     }
 
-    public Task<IStorageFile> SaveFilePickerAsync(FilePickerSaveOptions options)
+    public async Task<IStorageFile> SaveFilePickerAsync(FilePickerSaveOptions options)
     {
         Directory.CreateDirectory(Pasta);
         var nome = string.IsNullOrWhiteSpace(options.SuggestedFileName) ? "simulacao" : Path.GetFileName(options.SuggestedFileName);
@@ -104,9 +108,11 @@ sealed class Arquivos : IStorageProvider
             ext = options.FileTypeChoices?.SelectMany(t => t.Patterns ?? Array.Empty<string>())
                 .Select(p => p.TrimStart('*', '.')).FirstOrDefault(p => p.Length > 0 && !p.Contains('*'));
         if (!string.IsNullOrEmpty(ext) && !nome.EndsWith("." + ext, StringComparison.OrdinalIgnoreCase)) nome += "." + ext;
-        var caminho = Path.Combine(Pasta, nome);
+        var escolhido = await Js.EscolherSalvar(nome);
+        if (escolhido == "") return null;
+        var caminho = Path.Combine(Pasta, escolhido ?? nome);
         Vigiar(caminho);
-        return Task.FromResult(NoDisco(caminho));
+        return NoDisco(caminho);
     }
 
     public async Task<SaveFilePickerResult> SaveFilePickerWithResultAsync(FilePickerSaveOptions options) =>

@@ -37,6 +37,12 @@ static partial class Js
     [JSImport("arrastar", "janelas")] internal static partial void Arrastar(int id);
     [JSImport("tela", "janelas")] internal static partial double[] Tela();
     [JSImport("baixar", "janelas")] internal static partial void Baixar(string nome, byte[] dados);
+    [JSImport("escolherAbrir", "janelas")]
+    [return: JSMarshalAs<JSType.Promise<JSType.String>>]
+    internal static partial Task<string> EscolherAbrir(bool varios);
+    [JSImport("escolherSalvar", "janelas")]
+    [return: JSMarshalAs<JSType.Promise<JSType.String>>]
+    internal static partial Task<string> EscolherSalvar(string nome);
     [JSImport("pronto", "janelas")] internal static partial void Pronto();
 
     [JSExport] internal static void AoFechar(int id) => Janela.Achar(id)?.PedirFechamento();

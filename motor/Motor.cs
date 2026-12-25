@@ -46,6 +46,43 @@ static partial class Motor
         });
     }
 
+    // o mesmo cálculo pela cópia separada (comum/Fora.cs): tem de dar os mesmos números nos objetos de origem
+    public static string IdaEVolta(string nome, byte[] arquivo)
+    {
+        IFlowsheet Abrir()
+        {
+            var caminho = Path.Combine(Path.GetTempPath(), nome);
+            File.WriteAllBytes(caminho, arquivo);
+            var f = _dwsim.LoadFlowsheet(caminho, null);
+            foreach (var o in f.SimulationObjects.Values) o.Calculated = false;
+            return f;
+        }
+        var direto = Abrir();
+        var errosDireto = _dwsim.CalculateFlowsheet4(direto);
+        var f = (DWSIM.FlowsheetBase.FlowsheetBase)Abrir();
+        var pode = Fora.Pode(f);
+        var t = Stopwatch.StartNew();
+        var ida = Fora.Empacotar(f); var t1 = t.Elapsed.TotalSeconds; t.Restart();
+        var avisos = 0;
+        var volta = Fora.Calcular(_dwsim, ida, new Fora.Pedido(), (_, _) => avisos++); var t2 = t.Elapsed.TotalSeconds; t.Restart();
+        var erros = Fora.Aplicar(f, volta, out var conta); var t3 = t.Elapsed.TotalSeconds;
+        double maior = 0; string onde = "";
+        foreach (var a in direto.SimulationObjects.Values)
+        {
+            var b = f.SimulationObjects[a.Name];
+            if (a.Calculated != b.Calculated) { maior = 9; onde += $" {a.GraphicObject.Tag}:calculado {a.Calculated}/{b.Calculated}"; }
+            foreach (var p in a.GetProperties(DWSIM.Interfaces.Enums.PropertyType.ALL))
+            {
+                object x, y; try { x = a.GetPropertyValue(p); y = b.GetPropertyValue(p); } catch { continue; }
+                if (x is not double u || y is not double v || u == v || double.IsNaN(u) && double.IsNaN(v)) continue;
+                var d = Math.Abs(u - v) / Math.Max(Math.Max(Math.Abs(u), Math.Abs(v)), 1e-6);
+                if (!(d <= maior)) { maior = d; onde = $"{a.GraphicObject.Tag}.{p} {u:G8}/{v:G8}"; }
+            }
+        }
+        var bom = maior < 1e-3 && direto.Solved == f.Solved && errosDireto.Count == erros.Count;
+        return FormattableString.Invariant($"{(bom ? "igual" : "DIFERE")} | pode={pode} | dif {maior:E1} {onde} | conta {conta:F2} s, empacotar {t1:F2}, cópia {t2:F2}, aplicar {t3:F2}, {ida.Length / 1024} KB, {avisos} avisos, erros {errosDireto.Count}/{erros.Count}");
+    }
+
     // formação de hidratos na condição do exemplo (não forma) e em condição de gasoduto submarino
     static object Hidratos(string nome, IFlowsheet f)
     {

@@ -14,7 +14,16 @@ let ruins = 0;
 
 async function abrir(nome, endereco, espera, navegador = nav, tela = {}) {
   const contexto = await navegador.newContext({ viewport: { width: 1400, height: 900 }, locale: 'pt-BR', ...tela });
+  // o seletor de arquivos do sistema não aparece num teste; quem quer usá-lo passa um de mentira
+  await contexto.addInitScript(() => {
+    window.showOpenFilePicker = undefined;
+    window.showSaveFilePicker = location.search.includes('gravar')
+      ? async ({ suggestedName }) => (await navigator.storage.getDirectory()).getFileHandle(suggestedName, { create: true }) : undefined;
+  });
   const p = await contexto.newPage();
+  p.on('dialog', (d) => { p.avisou = d.type(); console.log(`  [${nome}] diálogo:`, d.type()); d.accept().catch(() => {}); });
+  p.linhas = [];
+  p.on('console', (m) => p.linhas.push(m.text()));
   const vistos = new Map();
   const dizer = (t) => { const n = (vistos.get(t) ?? 0) + 1; vistos.set(t, n); if (n < 3) console.log(`  [${nome}]`, t.slice(0, 2500)); };
   p.on('console', (m) => dizer(`${m.type()}: ${m.text()}`));
@@ -139,6 +148,72 @@ const tarefas = {
     await p.mouse.click(95, 809);
     await p.waitForTimeout(3000);
     await estado(p, 'temporeal-parada');
+  },
+  // caso pesado: a conta sai da página, que continua viva, e o Parar para
+  async fora() {
+    const p = await abrir('fora', '?abrir=ColdNaphthaStabiliser.dwxmz', 5000);
+    await p.waitForFunction(() => window.motorPronto, null, { timeout: 120000 });
+    const calcular = async () => {
+      await p.mouse.click(336, 84);
+      await p.waitForTimeout(6000);
+      return p.evaluate(() => new Promise((ok) => {
+        let ultimo = performance.now(), maior = 0; const fim = ultimo + 5000;
+        const q = (t) => { maior = Math.max(maior, t - ultimo); ultimo = t; t < fim ? requestAnimationFrame(q) : ok(Math.round(maior)); };
+        requestAnimationFrame(q);
+      }));
+    };
+    const parou = await calcular();
+    console.log('fora: maior parada da página durante a conta', parou, 'ms');
+    await estado(p, 'fora-calculando');
+    const t = Date.now();
+    while (!p.linhas.some((l) => l.includes('calculado fora da página')) && Date.now() - t < 200000) await p.waitForTimeout(1000);
+    console.log('fora:', p.linhas.find((l) => l.includes('calculado fora')) ?? 'NÃO TERMINOU');
+    if (parou > 1000 || !p.linhas.some((l) => l.includes('calculado fora'))) ruins++;
+    await p.waitForTimeout(3000);
+    await estado(p, 'fora-pronto');
+    await p.mouse.click(420, 114);
+    await p.waitForTimeout(3000);
+    await estado(p, 'fora-resultados');
+    await p.mouse.click(323, 114);
+    await p.waitForTimeout(1000);
+    await calcular();
+    const j = (await p.evaluate(() => janelasAbertas())).at(-1);
+    await p.mouse.click(j.x + j.l - 60, j.y + j.a - 34);
+    await p.waitForTimeout(4000);
+    const sobrou = (await p.evaluate(() => janelasAbertas())).length;
+    console.log('fora: depois de Parar,', sobrou, 'janela(s)');
+    if (sobrou !== 1) ruins++;
+    await estado(p, 'fora-parado');
+  },
+  // mexe, esconde a aba, recarrega: pede confirmação e oferece a cópia
+  async recuperar() {
+    const p = await abrir('recuperar', '?abrir=' + basename(exemplo), 8000);
+    await arrastar(p, 1238, 405, 1000, 600);
+    await p.waitForTimeout(3000);
+    await estado(p, 'recuperar-mexido');
+    await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+    await p.waitForTimeout(3000);
+    await p.goto('http://localhost:8124/?');
+    if (p.avisou !== 'beforeunload') { ruins++; console.log('recuperar: não pediu confirmação ao sair'); }
+    await p.waitForFunction(() => window.pronto || window.falhou, null, { timeout: 90000 });
+    await p.waitForTimeout(6000);
+    await estado(p, 'recuperar-oferta');
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(8000);
+    await estado(p, 'recuperar-aberto');
+  },
+  // salvar como: grava no arquivo escolhido, e de novo no mesmo
+  async gravar() {
+    const p = await abrir('gravar', '?gravar&abrir=' + basename(exemplo), 8000);
+    await p.mouse.click(33, 14);
+    await p.waitForTimeout(1500);
+    await estado(p, 'gravar-menu');
+    await p.keyboard.press('Escape');
+    await p.mouse.click(700, 650);
+    await p.keyboard.press('Control+Shift+S');
+    await p.waitForTimeout(6000);
+    await estado(p, 'gravar-salvo');
+    console.log('gravar:', JSON.stringify(await p.evaluate(async () => { const r = []; for await (const [n, h] of (await navigator.storage.getDirectory()).entries()) r.push([n, (await h.getFile()).size]); return r; })));
   },
   // as contas de verdade nas janelas de utilitários e de análise
   async contas() {

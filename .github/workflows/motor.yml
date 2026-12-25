@@ -2,7 +2,7 @@ name: motor
 on:
   push:
     branches: [main]
-    paths: [adaptar.py, aot.targets, upstream.txt, global.json, 'motor/**', testes/motor.mjs, testes/servidor.mjs, '.github/actions/**', .github/workflows/motor.yml]
+    paths: [adaptar.py, aot.targets, upstream.txt, global.json, 'motor/**', 'comum/**', testes/motor.mjs, testes/servidor.mjs, '.github/actions/**', .github/workflows/motor.yml]
   workflow_dispatch:
     inputs:
       usar:
@@ -32,6 +32,9 @@ jobs:
       - name: Montar o exemplo de controle de nível
         if: inputs.so_nativo
         run: dotnet motor/nativo/bin/Release/net10.0/nativo.dll --exemplo "$PWD/saida/ControleDeNivel.dwxmz"
+      - name: Montar os casos de aula
+        if: "always() && inputs.so_nativo"
+        run: dotnet motor/nativo/bin/Release/net10.0/nativo.dll --casos "$PWD/saida"
       - uses: actions/upload-artifact@v4
         with:
           name: resultado-nativo

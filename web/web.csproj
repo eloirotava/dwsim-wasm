@@ -24,6 +24,9 @@
     <ProjectReference Include="$(D)ui/DWSIM.UI.Desktop.Avalonia/DWSIM.UI.Desktop.Avalonia.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../comum/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- as correntes e os pacotes termodinâmicos implementam as interfaces CAPE-OPEN -->
     <Reference Include="CapeOpen"><HintPath>$(D)lib/CapeOpen.dll</HintPath></Reference>
     <Reference Include="Interop.CAPEOPEN110"><HintPath>$(D)lib/Interop.CAPEOPEN110.dll</HintPath></Reference>

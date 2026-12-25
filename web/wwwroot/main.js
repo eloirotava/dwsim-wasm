@@ -1,5 +1,5 @@
 import { dotnet } from './_framework/dotnet.js';
-import { ligar } from './janelas.js';
+import { ligar, lerDisco, primeiraAba } from './janelas.js';
 const etapa = document.getElementById('etapa');
 const barra = document.querySelector('#barra i');
 // F5 resolve o fluxograma; não pode recarregar a página
@@ -15,8 +15,11 @@ try {
     })
     .create();
   const nome = getConfig().mainAssemblyName;
-  const net = (await getAssemblyExports(nome)).DwsimWasm.Js;
-  ligar(net);
+  const { Js: net, Guarda, Motor } = (await getAssemblyExports(nome)).DwsimWasm;
+  ligar(net, Motor);
+  const primeira = await primeiraAba();
+  for (const { caminho, dados, hora } of await lerDisco())
+    if (primeira || !caminho.includes('/Backup/')) Guarda.Restaurar(caminho, dados, hora);
   // ?abrir=exemplo.dwxmz abre a simulação junto com o DWSIM
   const args = [];
   const abrir = new URLSearchParams(location.search).get('abrir');
@@ -25,6 +28,18 @@ try {
     if (!r.ok) throw new Error(`${abrir}: ${r.status}`);
     args.push(net.Receber(decodeURIComponent(new URL(abrir, location).pathname.split('/').pop()), new Uint8Array(await r.arrayBuffer())));
   }
+  // sair com trabalho por salvar pede confirmação; esconder a aba já deixa uma cópia de segurança
+  const seguro = (f) => { try { return window.pronto && f(); } catch (e) { console.error(String(e)); } };
+  addEventListener('beforeunload', (e) => { if (seguro(Guarda.PorSalvar)) { e.preventDefault(); e.returnValue = ''; } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) seguro(Guarda.CopiarAgora); });
+  // soltar um arquivo de simulação na página abre
+  addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); }, true);
+  addEventListener('drop', async (e) => {
+    const f = [...(e.dataTransfer?.files ?? [])].filter((x) => /\.dwxml?z?$/i.test(x.name));
+    if (!f.length) return;
+    e.preventDefault(); e.stopPropagation();
+    for (const x of f) Guarda.Abrir(net.Receber(x.name, new Uint8Array(await x.arrayBuffer())));
+  }, true);
   await runMain(nome, args);
 } catch (e) {
   window.falhou = String(e.stack ?? e);

@@ -2,8 +2,9 @@
 const TITULO = 30;
 const js = new Map();
 let topo = 10;
-let net;
-export const ligar = (exportado) => { net = exportado; };
+let net, contas;
+export const ligar = (exportado, motorNet) => { net = exportado; contas = motorNet; };
+export * from './disco.js';
 
 const dentro = (v, min, max) => Math.max(min, Math.min(v, Math.max(min, max)));
 
@@ -124,12 +125,94 @@ export { moverJanela as mover };
 export function arrastar() { /* as janelas sem moldura do DWSIM não precisam ser arrastadas */ }
 export function tela() { return [innerWidth, innerHeight, devicePixelRatio]; }
 export function pronto() { document.getElementById('carregando')?.remove(); window.pronto = true; }
-export function baixar(nome, dados) {
+
+// arquivos do computador ligados aos da página, quando o navegador permite (Chrome e Edge)
+const ligados = new Map();
+export async function escolherAbrir(varios) {
+  if (!window.showOpenFilePicker) return null;
+  try {
+    const caminhos = [];
+    for (const h of await showOpenFilePicker({ multiple: varios })) {
+      const f = await h.getFile();
+      caminhos.push(net.Receber(f.name, new Uint8Array(await f.arrayBuffer())));
+      ligados.set(f.name, h);
+    }
+    return caminhos.join('\n');
+  } catch (e) { if (e.name === 'AbortError') return ''; console.warn(String(e)); return null; }
+}
+export async function escolherSalvar(nome) {
+  if (!window.showSaveFilePicker) return null;
+  try {
+    const h = await showSaveFilePicker({ suggestedName: nome });
+    const final = /\.\w+$/.test(h.name) ? h.name : h.name + (nome.match(/\.\w+$/)?.[0] ?? '');
+    ligados.set(final, h);
+    return final;
+  } catch (e) { if (e.name === 'AbortError') return ''; console.warn(String(e)); return null; }
+}
+function recado(texto) {
+  const e = elemento('recado', document.body);
+  e.textContent = texto;
+  setTimeout(() => e.remove(), 3500);
+}
+export async function baixar(nome, dados) {
+  const h = ligados.get(nome);
+  if (h) try {
+    const modo = { mode: 'readwrite' };
+    if (await h.queryPermission?.(modo) !== 'granted' && await h.requestPermission(modo) !== 'granted') throw new Error('sem permissão de gravar');
+    const w = await h.createWritable();
+    await w.write(dados);
+    await w.close();
+    return recado(`Salvo em ${h.name}`);
+  } catch (e) { console.warn(String(e)); ligados.delete(nome); }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([dados]));
   a.download = nome;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  recado(`${nome} foi para os downloads`);
+}
+
+// --- a segunda cópia do motor (motor.js) --------------------------------------------------------------------
+let motor;
+export function motorLigar() {
+  // aparelho com pouca memória fica com uma cópia só
+  if (motor || !window.Worker || (navigator.deviceMemory ?? 8) < 4) return;
+  const w = new Worker(new URL('./motor.js', import.meta.url), { type: 'module' });
+  const m = motor = { w, espera: null };
+  m.pronto = new Promise((ok, erro) => {
+    const morrer = (texto) => {
+      console.error('cópia do motor:', texto);
+      erro(new Error(texto)); m.espera?.erro(new Error(texto));
+      w.terminate();
+      if (motor === m) motor = null;
+    };
+    w.onerror = (e) => morrer(String(e.message ?? e));
+    w.onmessage = ({ data }) => {
+      if (data.pronto) { window.motorPronto = true; ok(); }
+      else if (data.morto) morrer(data.morto);
+      else if (data.tipo) contas.AoAvisar(data.tipo, data.texto);
+      else { const { ok: certo, erro: errado } = m.espera; m.espera = null; data.falha ? errado(new Error(data.falha)) : certo(data.resposta); }
+    };
+  });
+  m.pronto.catch(() => {});
+}
+export const motorExiste = () => !!motor;
+export function motorCalcular(xml, pedido) {
+  const m = motor;
+  return new Promise((ok, erro) => {
+    if (!m) return erro(new Error('sem cópia do motor'));
+    m.espera = { ok, erro };
+    m.pronto.then(() => m.espera && m.w.postMessage({ xml, pedido }), erro);
+  });
+}
+/** Parar de verdade: a cópia é encerrada no meio da conta, e outra é aberta para a próxima. */
+export function motorParar() {
+  const m = motor;
+  if (!m?.espera) return;
+  m.w.terminate();
+  motor = null; window.motorPronto = false;
+  m.espera.erro(new Error('motor-parado'));
+  motorLigar();
 }
 // para os testes: o que está aberto e onde
 window.janelasAbertas = () => [...js.values()].filter((j) => j.moldura.classList.contains('visivel'))
