@@ -213,6 +213,10 @@ const tarefas = {
     await p.keyboard.press('Control+Shift+S');
     await p.waitForTimeout(6000);
     await estado(p, 'gravar-salvo');
+    await arrastar(p, [1238, 405], [1000, 600]);
+    await p.keyboard.press('Control+S');
+    await p.waitForTimeout(6000);
+    await estado(p, 'gravar-de-novo');
     console.log('gravar:', JSON.stringify(await p.evaluate(async () => { const r = []; for await (const [n, h] of (await navigator.storage.getDirectory()).entries()) r.push([n, (await h.getFile()).size]); return r; })));
   },
   // PSV: resolve o caso e dimensiona o orifício; a conta é conferida à mão com os números da foto

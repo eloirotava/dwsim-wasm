@@ -56,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tarefas: ${{ fromJSON(inputs.tarefas && format('["{0}"]', inputs.tarefas) || '["nivel,zero,dinamica,python","fora,recuperar,gravar","utilidades1,utilidades2,analise,relatorio,contas,pdf,sensibilidade","navegadores,nova,exemplos,desenho,planilha,temporeal,densa"]') }}
+        tarefas: ${{ fromJSON(inputs.tarefas && format('["{0}"]', inputs.tarefas) || '["nivel,zero,dinamica,python","fora,recuperar,gravar","psv,otimizador","utilidades1,utilidades2,analise,relatorio,contas,pdf,sensibilidade","navegadores,nova,exemplos,desenho,planilha,temporeal,densa"]') }}
     steps:
       - uses: actions/checkout@v4
       - run: |
