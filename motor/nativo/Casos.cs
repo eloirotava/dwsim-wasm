@@ -12,9 +12,9 @@ static class Casos
     public static void Montar(string pasta)
     {
         CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
-        Guardar(Estagios(), Path.Combine(pasta, "SeparacaoEmEstagios.dwxmz"));
-        Guardar(Psv(), Path.Combine(pasta, "ValvulaDeAlivio.dwxmz"));
-        Guardar(Hidrato(), Path.Combine(pasta, "HidratoEmLinhaDeGas.dwxmz"));
+        Guardar(Estagios, Path.Combine(pasta, "SeparacaoEmEstagios.dwxmz"));
+        Guardar(Psv, Path.Combine(pasta, "ValvulaDeAlivio.dwxmz"));
+        Guardar(Hidrato, Path.Combine(pasta, "HidratoEmLinhaDeGas.dwxmz"));
     }
 
     // o resfriador entrega calor; compressor e aquecedor recebem, na segunda entrada
@@ -26,9 +26,11 @@ static class Casos
         return (T)b;
     }
 
-    static void Guardar(Flowsheet f, string arquivo)
+    static void Guardar(Func<Flowsheet> montar, string arquivo)
     {
-        f.Solve();
+        Flowsheet f = null;
+        try { f = montar(); f.Solve(); }
+        catch (Exception e) { Environment.ExitCode = 1; Console.WriteLine($"error: {Path.GetFileName(arquivo)}: {e.Message}"); if (f == null) return; }
         var u = f.Inner.AvailableSystemsOfUnits.FirstOrDefault(x => x.Name == "C5");
         Console.WriteLine($"== {Path.GetFileName(arquivo)}: resolvido {f.Inner.Solved}, unidades: {string.Join(", ", f.Inner.AvailableSystemsOfUnits.Select(x => x.Name))}");
         if (u != null) f.Inner.FlowsheetOptions.SelectedUnitSystem = u;
@@ -69,14 +71,14 @@ static class Casos
         var mp = M("MP reunido", 650, 130);
         f.AddMixer("M-01").ConnectFeed(c1f, 0).ConnectFeed(g2, 1).ConnectProduct(mp).PositionAt(710, 130);
         var mpg = M("MP gás", 520, 100); var cond1 = M("Condensado MP", 520, 180);
-        f.AddSeparator("V-04").ConnectFeed(mp).ConnectProduct(mpg, 0).ConnectProduct(cond1, 1).PositionAt(580, 115);
+        f.AddSeparator("V-04").ConnectFeed(mp).ConnectProduct(mpg, 0).ConnectProduct(cond1, 1).ConnectProduct(M("Água MP", 590, 200), 2).PositionAt(580, 115);
         var c2 = M("MP comprimido", 390, 100); var c2f = M("MP resfriado", 260, 100);
         f.AddCompressor("C-02").WithOutletPressure(60.0.Bar()).WithAdiabaticEfficiencyPercent(75).ConnectFeed(mpg).ConnectProduct(c2).Energia(Q("W C-02", 450, 170)).PositionAt(450, 100);
         f.AddCooler("P-03").WithOutletTemperature(313.15.Kelvin()).ConnectFeed(c2).ConnectProduct(c2f).Energia(Q("Q P-03", 320, 40)).PositionAt(325, 100);
         var total = M("Gás total", 130, 100);
         f.AddMixer("M-02").ConnectFeed(c2f, 0).ConnectFeed(g1, 1).ConnectProduct(total).PositionAt(195, 100);
         var exp = M("Gás exportação", 20, 50); var cond2 = M("Condensado AP", 20, 160);
-        f.AddSeparator("V-05").ConnectFeed(total).ConnectProduct(exp, 0).ConnectProduct(cond2, 1).PositionAt(70, 100);
+        f.AddSeparator("V-05").ConnectFeed(total).ConnectProduct(exp, 0).ConnectProduct(cond2, 1).ConnectProduct(M("Água AP", 90, 180), 2).PositionAt(70, 100);
         f.AddMasterTable("Produtos", 20, 470).Including("Poço", "Óleo tratado", "Gás exportação", "Água 1").WithHeader("Produtos");
         f.AddMarkdownText("Roteiro", "**Para fazer**\n\n1. Mude a pressão do 2º estágio (LV-01 e C-01) entre 6 e 30 bar e anote óleo tratado, gás e potência total.\n2. Repita com o óleo a 60 °C e a 90 °C (P-01).\n3. Existe uma pressão que dá mais óleo? Quanto custa em compressão?", 480, 470, 460);
         return f;

@@ -35,7 +35,8 @@ jobs:
       - name: Montar os casos de aula
         if: "always() && inputs.so_nativo"
         run: dotnet motor/nativo/bin/Release/net10.0/nativo.dll --casos "$PWD/saida"
-      - uses: actions/upload-artifact@v4
+      - if: "!cancelled()"
+        uses: actions/upload-artifact@v4
         with:
           name: resultado-nativo
           path: saida
