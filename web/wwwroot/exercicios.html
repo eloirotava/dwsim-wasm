@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exercícios no DWSIM</title>
+<style>
+  :root { color-scheme: light dark; --fundo: #f6f7f8; --texto: #1d2733; --fraco: #5b6775; --linha: #d5dbe1; --cor: #0b6b7a; }
+  @media (prefers-color-scheme: dark) { :root { --fundo: #14191f; --texto: #e6eaee; --fraco: #9aa6b2; --linha: #2c3640; --cor: #5cc3d3; } }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 17px/1.55 system-ui, sans-serif; }
+  main { max-width: 44rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  h1 { font-size: 1.7rem; line-height: 1.2; margin: 0 0 .5rem; }
+  p { margin: .3rem 0; }
+  .fraco { color: var(--fraco); }
+  ol { list-style: none; margin: 2rem 0; padding: 0; }
+  li { border-top: 1px solid var(--linha); padding: 1.1rem 0; }
+  a { color: var(--cor); }
+  li > a { font-size: 1.15rem; font-weight: 600; }
+</style>
+</head>
+<body><main>
+<h1>Exercícios no DWSIM</h1>
+<p>Cada link abre o simulador com o caso pronto. O roteiro está escrito dentro do fluxograma.</p>
+<p class="fraco">A primeira abertura baixa cerca de 70 MB. Use Chrome ou Edge no computador.</p>
+<ol>
+  <li><a href="./?abrir=ThreePhaseSeparator.dwxml">Separador trifásico</a>
+    <p>Um vaso, três saídas. Bom para conhecer o programa: resolva com F5 e mude pressão e temperatura.</p></li>
+  <li><a href="./?abrir=SeparacaoEmEstagios.dwxmz">Separação em três estágios com recompressão</a>
+    <p>Poço a 60 bar, vasos a 60, 15 e 2 bar, gás recomprimido até 60 bar. Quanto óleo se ganha mudando a pressão do 2º estágio, e quanto custa em compressão?</p></li>
+  <li><a href="./?abrir=ControleDeNivel.dwxmz">Controle de nível e pressão em separador (dinâmico)</a>
+    <p>A carga sobe 30% aos 5 minutos. Clique no relógio “Solver Dinâmico”, na barra de cima; depois, em “Controles do Integrador”, embaixo, clique em ▶.</p></li>
+  <li><a href="./?abrir=ValvulaDeAlivio.dwxmz">Válvula de alívio</a>
+    <p>Dimensione o orifício pela API RP 520 em Utilitários e confira à mão.</p></li>
+  <li><a href="./?abrir=HidratoEmLinhaDeGas.dwxmz">Hidrato em linha submarina de gás</a>
+    <p>Gás úmido chega a 4 °C. A linha está na região de hidrato? Use o modelo Chen-Guo.</p></li>
+</ol>
+<p><a href="./">Abrir o DWSIM vazio</a></p>
+</main></body>
+</html>
