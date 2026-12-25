@@ -188,7 +188,7 @@ const tarefas = {
   // mexe, esconde a aba, recarrega: pede confirmação e oferece a cópia
   async recuperar() {
     const p = await abrir('recuperar', '?abrir=' + basename(exemplo), 8000);
-    await arrastar(p, 1238, 405, 1000, 600);
+    await arrastar(p, [1238, 405], [1000, 600]);
     await p.waitForTimeout(3000);
     await estado(p, 'recuperar-mexido');
     await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
