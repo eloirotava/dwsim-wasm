@@ -34,7 +34,9 @@ static partial class Motor
 
     const int Pequeno = 8;          // até aqui, sem saber o tempo, resolve na própria página
     const double Lento = 0.8;       // segundos; acima disto vai para a cópia
-    static readonly ConditionalWeakTable<Base, StrongBox<double>> Tempos = new();
+    static readonly ConditionalWeakTable<Base, Medida> Tempos = new();
+    class Medida { public double Segundos; public int Objetos; }
+    static void Anotar(Base f, double segundos) => Tempos.AddOrUpdate(f, new Medida { Segundos = segundos, Objetos = f.SimulationObjects.Count });
     static readonly Stopwatch Relogio = new();
     static Task<List<Exception>> _atual;
     static Base _de;
@@ -44,7 +46,7 @@ static partial class Motor
     public static void Comecar()
     {
         Solver.FlowsheetCalculationStarted += (_, _, _) => Relogio.Restart();
-        Solver.FlowsheetCalculationFinished += (f, _, _) => { if (f is Base b) Tempos.GetOrCreateValue(b).Value = Relogio.Elapsed.TotalSeconds; };
+        Solver.FlowsheetCalculationFinished += (f, _, _) => { if (f is Base b) Anotar(b, Relogio.Elapsed.TotalSeconds); };
         Base.CalcularFora = Talvez;
         Ligar();
     }
@@ -53,8 +55,10 @@ static partial class Motor
     {
         if (_atual != null) return _atual;
         if (!Existe() || !Fora.Pode(f)) return null;
-        var lento = Tempos.TryGetValue(f, out var t) ? t.Value > Lento : f.SimulationObjects.Count > Pequeno;
-        if (!lento) return null;
+        // uma coluna sozinha pode levar um minuto: contar objetos só serve para vasos, válvulas, bombas e correntes
+        var rapido = Tempos.TryGetValue(f, out var t) && t.Objetos == f.SimulationObjects.Count ? t.Segundos <= Lento
+            : f.SimulationObjects.Count <= Pequeno && f.SimulationObjects.Values.All(o => o.ObjectClass <= DWSIM.Interfaces.Enums.SimulationObjectClass.MixersSplitters);
+        if (rapido) return null;
         _atual = Rodar(f, de);
         return _atual;
     }
@@ -86,7 +90,7 @@ static partial class Motor
                 return f.RequestCalculationAndWait();
             }
             var erros = Fora.Aplicar(f, resposta, out var segundos);
-            Tempos.GetOrCreateValue(f).Value = segundos;
+            Anotar(f, segundos);
             Console.WriteLine(FormattableString.Invariant($"dwsim-wasm: calculado fora da página em {segundos:F2} s, {tempo.Elapsed.TotalSeconds:F2} s ao todo"));
             return erros;
         }
@@ -113,7 +117,7 @@ static partial class Motor
         relogio.Start();
         return new Window
         {
-            Title = "DWSIM", Width = 400, Height = 160, CanResize = false, SystemDecorations = SystemDecorations.BorderOnly,
+            Title = "DWSIM", Width = 400, Height = 142, CanResize = false, SystemDecorations = SystemDecorations.BorderOnly,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Content = new StackPanel
             {
